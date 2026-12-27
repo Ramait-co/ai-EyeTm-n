@@ -22,10 +22,15 @@ const $ = (sel) => document.querySelector(sel);
 const viewEl = $("#view");
 
 function toast(message) {
+  const body = $("#toast-body");
   const el = $("#toast");
-  el.textContent = message;
-  el.classList.remove("hidden");
-  setTimeout(() => el.classList.add("hidden"), 2800);
+  if (body) body.textContent = message;
+  if (window.bootstrap?.Toast && el) {
+    bootstrap.Toast.getOrCreateInstance(el, { delay: 2800 }).show();
+    return;
+  }
+  el?.classList.add("show");
+  setTimeout(() => el?.classList.remove("show"), 2800);
 }
 
 function escapeHtml(value) {
@@ -69,8 +74,50 @@ function faType(value) {
   );
 }
 
+function badgeClass(value) {
+  return (
+    {
+      online: "bg-green-lt",
+      synced: "bg-green-lt",
+      resolved: "bg-azure-lt",
+      skipped: "bg-secondary-lt",
+      info: "bg-azure-lt",
+      degraded: "bg-yellow-lt",
+      pending: "bg-yellow-lt",
+      warning: "bg-yellow-lt",
+      offline: "bg-red-lt",
+      error: "bg-red-lt",
+      active: "bg-red-lt",
+      critical: "bg-red-lt",
+      demo: "bg-orange-lt",
+      ok: "bg-green-lt",
+    }[value] || "bg-secondary-lt"
+  );
+}
+
+function statusDotClass(value) {
+  return (
+    {
+      online: "status-green",
+      synced: "status-green",
+      resolved: "status-azure",
+      degraded: "status-yellow",
+      pending: "status-yellow",
+      warning: "status-yellow",
+      offline: "status-red",
+      error: "status-red",
+      active: "status-red",
+      critical: "status-red",
+    }[value] || "status-secondary"
+  );
+}
+
 function pill(value) {
-  return `<span class="pill ${escapeHtml(value)}">${escapeHtml(faStatus(value))}</span>`;
+  return `<span class="badge ${badgeClass(value)}">${escapeHtml(faStatus(value))}</span>`;
+}
+
+function statusDot(value) {
+  return `<span class="status ${statusDotClass(value)}"><span class="status-dot"></span>${escapeHtml(faStatus(value))}</span>`;
 }
 
 function mono(value) {
@@ -84,6 +131,19 @@ function formatWhen(value) {
   const pad = (n) => String(n).padStart(2, "0");
   const text = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
   return mono(text);
+}
+
+function currentTheme() {
+  return document.documentElement.getAttribute("data-bs-theme") === "dark" ? "dark" : "light";
+}
+
+function setTheme(theme) {
+  document.documentElement.setAttribute("data-bs-theme", theme);
+  try {
+    localStorage.setItem("tabler-theme", theme);
+  } catch {
+    /* private mode */
+  }
 }
 
 async function api(path, options = {}) {
@@ -104,14 +164,30 @@ async function api(path, options = {}) {
   return data;
 }
 
+function closeMobileMenu() {
+  const menu = $("#sidebar-menu");
+  if (!menu) return;
+  if (window.bootstrap?.Collapse) {
+    bootstrap.Collapse.getOrCreateInstance(menu, { toggle: false }).hide();
+  }
+  menu.classList.remove("show");
+  document.querySelectorAll('[data-bs-target="#sidebar-menu"]').forEach((btn) => {
+    btn.classList.add("collapsed");
+    btn.setAttribute("aria-expanded", "false");
+  });
+}
+
 function setView(view) {
   state.view = view;
-  document.querySelectorAll("#nav button").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.view === view);
+  document.querySelectorAll("#nav [data-view]").forEach((link) => {
+    const active = link.dataset.view === view;
+    link.classList.toggle("active", active);
+    link.closest(".nav-item")?.classList.toggle("active", active);
   });
   const [title, sub] = titles[view];
   $("#page-title").textContent = title;
   $("#page-sub").textContent = sub;
+  closeMobileMenu();
   render();
 }
 
@@ -136,7 +212,12 @@ async function loadAll() {
   state.zabbix = zabbix;
   const pillEl = $("#mode-pill");
   pillEl.textContent = mode.label;
-  pillEl.className = `pill ${mode.demo ? "demo" : "ok"}`;
+  pillEl.className = `badge ${mode.demo ? "bg-orange-lt" : "bg-green-lt"}`;
+  const headerStatus = $("#header-status");
+  if (headerStatus) {
+    headerStatus.className = `status ${mode.demo ? "status-yellow" : "status-green"}`;
+    headerStatus.innerHTML = `<span class="status-dot ${mode.demo ? "" : "status-dot-animated"}"></span>${mode.demo ? "حالت نمونه" : "عملیاتی"}`;
+  }
   const banner = $("#banner");
   if (mode.demo) {
     banner.textContent =
@@ -150,7 +231,7 @@ async function loadAll() {
 
 function render() {
   if (!state.overview) {
-    viewEl.innerHTML = `<div class="card">در حال بارگذاری داشبورد…</div>`;
+    viewEl.innerHTML = `<div class="card"><div class="card-body">در حال بارگذاری داشبورد…</div></div>`;
     return;
   }
   const renderers = {
@@ -165,58 +246,108 @@ function render() {
   bindViewEvents();
 }
 
+function kpiCard(label, value, hint, extra = "") {
+  return `
+    <div class="col-sm-6 col-lg-3">
+      <div class="card">
+        <div class="card-body">
+          <div class="subheader">${label}</div>
+          <div class="h1 mb-1 kpi-value">${value}</div>
+          <div class="text-secondary">${hint}</div>
+          ${extra}
+        </div>
+      </div>
+    </div>`;
+}
+
 function renderOverview() {
   const k = state.overview.kpis;
   const types = Object.entries(state.overview.by_type || {});
   const max = Math.max(1, ...types.map(([, n]) => n));
+  const healthPct = k.devices ? Math.round((k.online / k.devices) * 100) : 0;
+  const coverage = Number(k.zabbix_coverage || 0);
   return `
-    <div class="kpis">
-      <div class="kpi"><span>تجهیزات کشف‌شده</span><strong>${k.devices}</strong><em>موجودی فعلی سایت</em></div>
-      <div class="kpi"><span>سلامت تجهیزات</span><strong>${mono(k.online)} <small>آنلاین</small></strong><em>${k.offline} آفلاین · ${k.degraded} ناپایدار</em></div>
-      <div class="kpi"><span>تعارض IP فعال</span><strong>${k.conflicts}</strong><em>نیاز به رسیدگی فوری</em></div>
-      <div class="kpi"><span>پوشش زبیکس</span><strong>${mono(`${k.zabbix_coverage}٪`)}</strong><em>${k.zabbix_synced} همگام، ${k.zabbix_pending} باقی‌مانده</em></div>
+    <div class="row row-cards mb-3">
+      ${kpiCard("تجهیزات کشف‌شده", k.devices, "موجودی فعلی سایت")}
+      ${kpiCard(
+        "سلامت تجهیزات",
+        `${mono(k.online)} <span class="fs-4 text-secondary">آنلاین</span>`,
+        `${k.offline} آفلاین · ${k.degraded} ناپایدار`,
+        `<div class="progress progress-sm mt-3"><div class="progress-bar bg-green" style="width:${healthPct}%"></div></div>`
+      )}
+      ${kpiCard("تعارض IP فعال", k.conflicts, "نیاز به رسیدگی فوری")}
+      ${kpiCard(
+        "پوشش زبیکس",
+        mono(`${k.zabbix_coverage}٪`),
+        `${k.zabbix_synced} همگام، ${k.zabbix_pending} باقی‌مانده`,
+        `<div class="progress progress-sm mt-3"><div class="progress-bar" style="width:${coverage}%"></div></div>`
+      )}
     </div>
-    <div class="grid-2">
-      <div class="card">
-        <h2>هشدارهای اخیر</h2>
-        <div class="alert-list">
-          ${(state.overview.alerts || [])
-            .map(
-              (alert) => `
-            <div class="alert">
-              <strong>${escapeHtml(alert.title)}</strong>
-              <div class="muted">${escapeHtml(alert.message)}</div>
-              <div>${alert.device_ip ? mono(alert.device_ip) : ""} ${pill(alert.severity)}</div>
-            </div>`
-            )
-            .join("")}
+    <div class="row row-cards">
+      <div class="col-lg-7">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">هشدارهای اخیر</h3>
+          </div>
+          <div class="card-body">
+            <div class="d-flex flex-column gap-2">
+              ${(state.overview.alerts || [])
+                .map(
+                  (alert) => `
+                <div class="alert-row">
+                  <div class="d-flex justify-content-between gap-2 align-items-start">
+                    <strong>${escapeHtml(alert.title)}</strong>
+                    ${pill(alert.severity)}
+                  </div>
+                  <div class="text-secondary mt-1">${escapeHtml(alert.message)}</div>
+                  <div class="mt-1">${alert.device_ip ? mono(alert.device_ip) : ""}</div>
+                </div>`
+                )
+                .join("") || `<div class="empty"><p class="empty-title">هشداری ثبت نشده است</p></div>`}
+            </div>
+          </div>
         </div>
       </div>
-      <div class="card">
-        <h2>ترکیب تجهیزات</h2>
-        <div class="type-bars">
-          ${types
-            .map(
-              ([type, count]) => `
-            <div class="bar-row">
-              <span>${escapeHtml(faType(type))}</span>
-              <div class="bar"><i style="width:${(count / max) * 100}%"></i></div>
-              <span>${count}</span>
-            </div>`
-            )
-            .join("")}
+      <div class="col-lg-5">
+        <div class="card mb-3">
+          <div class="card-header">
+            <h3 class="card-title">ترکیب تجهیزات</h3>
+          </div>
+          <div class="card-body">
+            ${types
+              .map(
+                ([type, count]) => `
+              <div class="mb-3">
+                <div class="d-flex justify-content-between mb-1">
+                  <span>${escapeHtml(faType(type))}</span>
+                  <span class="text-secondary">${count}</span>
+                </div>
+                <div class="progress progress-sm">
+                  <div class="progress-bar" style="width:${(count / max) * 100}%"></div>
+                </div>
+              </div>`
+              )
+              .join("")}
+          </div>
         </div>
-        <h2 style="margin-top:18px">تعارض‌های فعال</h2>
-        <div class="conflict-list">
-          ${(state.overview.conflicts || [])
-            .map(
-              (item) => `
-            <div class="conflict">
-              <strong>${mono(item.ip)}</strong>
-              <div class="muted">${item.mac_count} مک آدرس متعارض</div>
-            </div>`
-            )
-            .join("")}
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">تعارض‌های فعال</h3>
+          </div>
+          <div class="list-group list-group-flush">
+            ${(state.overview.conflicts || [])
+              .map(
+                (item) => `
+              <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-center">
+                  <strong>${mono(item.ip)}</strong>
+                  <span class="badge bg-red-lt">${item.mac_count} مک</span>
+                </div>
+                <div class="text-secondary small mt-1">${item.mac_count} مک آدرس متعارض</div>
+              </div>`
+              )
+              .join("") || `<div class="list-group-item text-secondary">تعارض فعالی نیست.</div>`}
+          </div>
         </div>
       </div>
     </div>`;
@@ -225,96 +356,128 @@ function renderOverview() {
 function renderInventory() {
   const f = state.filters;
   return `
-    <div class="toolbar">
-      <input id="filter-q" placeholder="جستجو: IP، MAC، نام، سازنده" value="${escapeHtml(f.q)}" />
-      <select id="filter-type">
-        <option value="">همه انواع</option>
-        ${["Switch", "Server", "Router", "AP", "Printer", "PLC"]
-          .map((type) => `<option value="${type}" ${f.device_type === type ? "selected" : ""}>${faType(type)}</option>`)
-          .join("")}
-      </select>
-      <select id="filter-status">
-        <option value="">همه وضعیت‌ها</option>
-        ${["online", "offline", "degraded"]
-          .map((status) => `<option value="${status}" ${f.status === status ? "selected" : ""}>${faStatus(status)}</option>`)
-          .join("")}
-      </select>
-      <select id="filter-zabbix">
-        <option value="">وضعیت زبیکس</option>
-        ${["synced", "pending", "error", "skipped"]
-          .map((status) => `<option value="${status}" ${f.zabbix === status ? "selected" : ""}>${faStatus(status)}</option>`)
-          .join("")}
-      </select>
-      <button class="btn ghost" id="apply-filters">اعمال فیلتر</button>
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-md-4">
+            <input class="form-control" id="filter-q" placeholder="جستجو: IP، MAC، نام، سازنده" value="${escapeHtml(f.q)}" />
+          </div>
+          <div class="col-md-2">
+            <select class="form-select" id="filter-type">
+              <option value="">همه انواع</option>
+              ${["Switch", "Server", "Router", "AP", "Printer", "PLC"]
+                .map((type) => `<option value="${type}" ${f.device_type === type ? "selected" : ""}>${faType(type)}</option>`)
+                .join("")}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <select class="form-select" id="filter-status">
+              <option value="">همه وضعیت‌ها</option>
+              ${["online", "offline", "degraded"]
+                .map((status) => `<option value="${status}" ${f.status === status ? "selected" : ""}>${faStatus(status)}</option>`)
+                .join("")}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <select class="form-select" id="filter-zabbix">
+              <option value="">وضعیت زبیکس</option>
+              ${["synced", "pending", "error", "skipped"]
+                .map((status) => `<option value="${status}" ${f.zabbix === status ? "selected" : ""}>${faStatus(status)}</option>`)
+                .join("")}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <button class="btn btn-outline-primary w-100" id="apply-filters" type="button">اعمال فیلتر</button>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>IP</th><th>MAC</th><th>سازنده</th><th>نام میزبان</th><th>نوع</th>
-            <th>VLAN</th><th>سلامت</th><th>تأخیر</th><th>زبیکس</th><th>آخرین مشاهده</th><th></th>
-          </tr>
-        </thead>
-        <tbody>
-          ${state.devices
-            .map(
-              (device) => `
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">فهرست تجهیزات</h3>
+        <div class="card-actions text-secondary">${state.devices.length} مورد</div>
+      </div>
+      <div class="table-responsive">
+        <table class="table card-table table-vcenter">
+          <thead>
             <tr>
-              <td>${mono(device.ip)}</td>
-              <td>${mono(device.mac)}</td>
-              <td>${escapeHtml(device.vendor)}</td>
-              <td>${mono(device.hostname || "—")}</td>
-              <td>${escapeHtml(faType(device.device_type))}</td>
-              <td>${device.vlan ?? "—"}</td>
-              <td>${pill(device.health_status)}</td>
-              <td>${device.latency_ms == null ? "—" : mono(`${device.latency_ms} ms`)}</td>
-              <td>${pill(device.zabbix_status)}</td>
-              <td>${formatWhen(device.last_seen)}</td>
-              <td>${
-                device.zabbix_status === "synced" || device.zabbix_status === "skipped"
-                  ? `<span class="muted">${device.zabbix_status === "synced" ? "ثبت شده" : "نیازی نیست"}</span>`
-                  : `<button class="btn small teal sync-one" data-id="${device.id}">افزودن به زبیکس</button>`
-              }</td>
-            </tr>`
-            )
-            .join("")}
-        </tbody>
-      </table>
+              <th>IP</th><th>MAC</th><th>سازنده</th><th>نام میزبان</th><th>نوع</th>
+              <th>VLAN</th><th>سلامت</th><th>تأخیر</th><th>زبیکس</th><th>آخرین مشاهده</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.devices
+              .map(
+                (device) => `
+              <tr>
+                <td>${mono(device.ip)}</td>
+                <td>${mono(device.mac)}</td>
+                <td>${escapeHtml(device.vendor)}</td>
+                <td>${mono(device.hostname || "—")}</td>
+                <td>${escapeHtml(faType(device.device_type))}</td>
+                <td>${device.vlan ?? "—"}</td>
+                <td>${statusDot(device.health_status)}</td>
+                <td>${device.latency_ms == null ? "—" : mono(`${device.latency_ms} ms`)}</td>
+                <td>${pill(device.zabbix_status)}</td>
+                <td>${formatWhen(device.last_seen)}</td>
+                <td>${
+                  device.zabbix_status === "synced" || device.zabbix_status === "skipped"
+                    ? `<span class="text-secondary">${device.zabbix_status === "synced" ? "ثبت شده" : "نیازی نیست"}</span>`
+                    : `<button class="btn btn-sm btn-primary sync-one" data-id="${device.id}" type="button">افزودن به زبیکس</button>`
+                }</td>
+              </tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
     </div>`;
 }
 
 function renderConflicts() {
   if (!state.conflicts.length) {
-    return `<div class="card">تعارض IP فعالی ثبت نشده است.</div>`;
+    return `<div class="card"><div class="card-body"><div class="empty"><p class="empty-title">تعارض IP فعالی ثبت نشده است.</p></div></div></div>`;
   }
-  return `<div class="conflict-list">
+  return `<div class="row row-cards">
     ${state.conflicts
       .map(
         (item) => `
-      <div class="card conflict">
-        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
-          <div>
-            <strong>${mono(item.ip)}</strong>
-            <div class="muted">${escapeHtml(item.notes || "چند MAC برای این IP دیده شده است.")}</div>
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">${mono(item.ip)}</h3>
+            <div class="card-actions d-flex gap-2 align-items-center">
+              ${pill(item.status)}
+              ${
+                item.status === "active"
+                  ? `<button class="btn btn-sm btn-outline-primary resolve" data-id="${item.id}" type="button">علامت رفع‌شده</button>`
+                  : ""
+              }
+            </div>
           </div>
-          <div>${pill(item.status)} ${
-            item.status === "active"
-              ? `<button class="btn small resolve" data-id="${item.id}">علامت رفع‌شده</button>`
-              : ""
-          }</div>
+          <div class="card-body">
+            <p class="text-secondary">${escapeHtml(item.notes || "چند MAC برای این IP دیده شده است.")}</p>
+            <div class="d-flex flex-column gap-2">
+              ${(item.claims || [])
+                .map(
+                  (claim) => `
+                <div class="claim-row">
+                  <div class="claim-main">
+                    <span>${mono(claim.mac)}</span>
+                    <span>${escapeHtml(claim.vendor || "Unknown")}</span>
+                    <span>${mono(claim.hostname || "—")}</span>
+                  </div>
+                  <div class="text-secondary small claim-meta">
+                    <span>${mono(claim.switch_port || "پورت نامشخص")}</span>
+                    <span>${escapeHtml(claim.source || "")}</span>
+                  </div>
+                </div>`
+                )
+                .join("")}
+            </div>
+            <div class="text-secondary small mt-3">اولین مشاهده: ${formatWhen(item.first_seen)} · آخرین: ${formatWhen(item.last_seen)}</div>
+          </div>
         </div>
-        <div class="claims">
-          ${(item.claims || [])
-            .map(
-              (claim) => `
-            <div class="claim">
-              <div>${mono(claim.mac)} · ${escapeHtml(claim.vendor || "Unknown")} · ${mono(claim.hostname || "—")}</div>
-              <div class="muted">${mono(claim.switch_port || "پورت نامشخص")} · ${escapeHtml(claim.source || "")}</div>
-            </div>`
-            )
-            .join("")}
-        </div>
-        <div class="muted" style="margin-top:8px">اولین مشاهده: ${formatWhen(item.first_seen)} · آخرین: ${formatWhen(item.last_seen)}</div>
       </div>`
       )
       .join("")}
@@ -324,65 +487,94 @@ function renderConflicts() {
 function renderZabbix() {
   const z = state.zabbix || {};
   return `
-    <div class="grid-2">
-      <div class="card">
-        <h2>وضعیت اتصال</h2>
-        <p>آدرس: ${z.url ? mono(z.url) : "<span class='muted'>تنظیم نشده — همگام‌سازی نمونه</span>"}</p>
-        <p>گروه پیش‌فرض: ${escapeHtml(z.default_hostgroup || "Discovered hosts")}</p>
-        <p>توکن: ${z.token_set ? escapeHtml(z.token_hint) : "ثبت نشده"}</p>
-        <div class="toolbar">
-          <button class="btn ghost" id="test-zabbix">آزمون اتصال</button>
-          <button class="btn ghost" id="preview-zabbix">پیش‌نمایش همگام‌سازی</button>
-          <button class="btn" id="sync-zabbix">همگام‌سازی همه</button>
+    <div class="row row-cards">
+      <div class="col-lg-7">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">وضعیت اتصال</h3></div>
+          <div class="card-body">
+            <div class="datagrid">
+              <div class="datagrid-item">
+                <div class="datagrid-title">آدرس</div>
+                <div class="datagrid-content">${z.url ? mono(z.url) : "<span class='text-secondary'>تنظیم نشده — همگام‌سازی نمونه</span>"}</div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">گروه پیش‌فرض</div>
+                <div class="datagrid-content">${escapeHtml(z.default_hostgroup || "Discovered hosts")}</div>
+              </div>
+              <div class="datagrid-item">
+                <div class="datagrid-title">توکن</div>
+                <div class="datagrid-content">${z.token_set ? escapeHtml(z.token_hint) : "ثبت نشده"}</div>
+              </div>
+            </div>
+            <div class="btn-list mt-3">
+              <button class="btn btn-outline-secondary" id="test-zabbix" type="button">آزمون اتصال</button>
+              <button class="btn btn-outline-secondary" id="preview-zabbix" type="button">پیش‌نمایش همگام‌سازی</button>
+              <button class="btn btn-primary" id="sync-zabbix" type="button">همگام‌سازی همه</button>
+            </div>
+            <div id="zabbix-result" class="alert alert-info mt-3 mb-0">سرور زبیکس از قبل روی شبکه شما نصب است. این صفحه فقط به JSON-RPC API وصل می‌شود.</div>
+          </div>
         </div>
-        <div id="zabbix-result" class="muted">سرور زبیکس از قبل روی شبکه شما نصب است. این صفحه فقط به JSON-RPC API وصل می‌شود.</div>
       </div>
-      <div class="card">
-        <h2>نگاشت نوع تجهیز به قالب</h2>
-          ${Object.entries(z.templates || {})
-          .map(([type, name]) => `<p>${escapeHtml(faType(type))}: ${mono(name)}</p>`)
-          .join("")}
+      <div class="col-lg-5">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">نگاشت نوع تجهیز به قالب</h3></div>
+          <div class="table-responsive">
+            <table class="table card-table table-vcenter">
+              <tbody>
+                ${Object.entries(z.templates || {})
+                  .map(([type, name]) => `<tr><td>${escapeHtml(faType(type))}</td><td>${mono(name)}</td></tr>`)
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
-    <div id="preview-box"></div>`;
+    <div id="preview-box" class="mt-3"></div>`;
 }
 
 function renderCollectors() {
   return `
-    <div class="conflict-list">
+    <div class="row row-cards">
       ${state.collectors
         .map(
           (collector) => `
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;gap:12px">
-            <div>
-              <strong>${escapeHtml(collector.name)}</strong>
-              <div class="muted">${escapeHtml(collector.site)} · ${escapeHtml(collector.hostname || "")}</div>
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">${escapeHtml(collector.name)}</h3>
+              <div class="card-actions">${statusDot(collector.status === "online" ? "online" : "offline")}</div>
             </div>
-            <div>${pill(collector.status === "online" ? "online" : "offline")}</div>
-          </div>
-          <p>ساب‌نت‌ها:</p>
-          <div class="subnet-list">${(collector.subnets || []).map((item) => `<span class="chip">${mono(item)}</span>`).join("")}</div>
-          <p>VLANها: ${(collector.vlans || []).map((vlan) => `${vlan.id} ${vlan.name || ""}`).join("، ") || "—"}</p>
-          <p>SNMP: ${mono(collector.snmp_version)} · community ${collector.snmp_community_set ? "ثبت شده" : "ثبت نشده"}</p>
-          <p class="muted">آخرین اسکن: ${formatWhen(collector.last_scan_at)}</p>
-          <div class="form-grid" style="margin:12px 0">
-            <label class="full">ساب‌نت‌ها (با ویرگول)
-              <input class="ltr subnet-input" data-id="${escapeHtml(collector.id)}" value="${escapeHtml((collector.subnets || []).join(", "))}" />
-            </label>
-            <label>نسخه SNMP
-              <select class="snmp-ver" data-id="${escapeHtml(collector.id)}">
-                <option value="2c" ${collector.snmp_version === "2c" ? "selected" : ""}>v2c</option>
-                <option value="3" ${collector.snmp_version === "3" ? "selected" : ""}>v3</option>
-              </select>
-            </label>
-            <label>Community
-              <input class="ltr community-input" data-id="${escapeHtml(collector.id)}" placeholder="در صورت تغییر وارد کنید" />
-            </label>
-          </div>
-          <div class="toolbar">
-            <button class="btn teal scan-one" data-id="${escapeHtml(collector.id)}">اسکن درخواستی</button>
-            <button class="btn ghost save-collector" data-id="${escapeHtml(collector.id)}">ذخیره پیکربندی</button>
+            <div class="card-body">
+              <div class="text-secondary mb-2">${escapeHtml(collector.site)} · ${mono(collector.hostname || "—")}</div>
+              <div class="mb-2">ساب‌نت‌ها:
+                ${(collector.subnets || []).map((item) => `<span class="badge bg-azure-lt subnet-chip">${mono(item)}</span>`).join("")}
+              </div>
+              <p>VLANها: ${(collector.vlans || []).map((vlan) => `${vlan.id} ${vlan.name || ""}`).join("، ") || "—"}</p>
+              <p>SNMP: ${mono(collector.snmp_version)} · community ${collector.snmp_community_set ? "ثبت شده" : "ثبت نشده"}</p>
+              <p class="text-secondary">آخرین اسکن: ${formatWhen(collector.last_scan_at)}</p>
+              <div class="row g-2">
+                <div class="col-12">
+                  <label class="form-label">ساب‌نت‌ها (با ویرگول)</label>
+                  <input class="form-control ltr subnet-input" data-id="${escapeHtml(collector.id)}" value="${escapeHtml((collector.subnets || []).join(", "))}" />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">نسخه SNMP</label>
+                  <select class="form-select snmp-ver" data-id="${escapeHtml(collector.id)}">
+                    <option value="2c" ${collector.snmp_version === "2c" ? "selected" : ""}>v2c</option>
+                    <option value="3" ${collector.snmp_version === "3" ? "selected" : ""}>v3</option>
+                  </select>
+                </div>
+                <div class="col-md-8">
+                  <label class="form-label">Community</label>
+                  <input class="form-control ltr community-input" data-id="${escapeHtml(collector.id)}" placeholder="در صورت تغییر وارد کنید" />
+                </div>
+              </div>
+              <div class="btn-list mt-3">
+                <button class="btn btn-primary scan-one" data-id="${escapeHtml(collector.id)}" type="button">اسکن درخواستی</button>
+                <button class="btn btn-outline-secondary save-collector" data-id="${escapeHtml(collector.id)}" type="button">ذخیره پیکربندی</button>
+              </div>
+            </div>
           </div>
         </div>`
         )
@@ -395,31 +587,37 @@ function renderSettings() {
   const templates = z.templates || {};
   return `
     <div class="card">
-      <h2>اتصال به زبیکس موجود</h2>
-      <div class="form-grid">
-        <label class="full">آدرس سرور زبیکس
-          <input id="z-url" class="ltr" placeholder="https://zabbix.factory.local" value="${escapeHtml(z.url || "")}" />
-        </label>
-        <label>توکن API
-          <input id="z-token" class="ltr" type="password" placeholder="${z.token_set ? "برای حفظ توکن فعلی خالی بگذارید" : "Zabbix API token"}" />
-        </label>
-        <label>گروه میزبان پیش‌فرض
-          <input id="z-group" value="${escapeHtml(z.default_hostgroup || "Discovered hosts")}" />
-        </label>
-        ${["Switch", "Router", "Server", "AP", "Printer", "PLC"]
-          .map(
-            (type) => `
-          <label>قالب ${faType(type)}
-            <input class="tmpl ltr" data-type="${type}" value="${escapeHtml(templates[type] || "")}" />
-          </label>`
-          )
-          .join("")}
+      <div class="card-header"><h3 class="card-title">اتصال به زبیکس موجود</h3></div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">آدرس سرور زبیکس</label>
+            <input id="z-url" class="form-control ltr" placeholder="https://zabbix.factory.local" value="${escapeHtml(z.url || "")}" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">توکن API</label>
+            <input id="z-token" class="form-control ltr" type="password" placeholder="${z.token_set ? "برای حفظ توکن فعلی خالی بگذارید" : "Zabbix API token"}" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">گروه میزبان پیش‌فرض</label>
+            <input id="z-group" class="form-control" value="${escapeHtml(z.default_hostgroup || "Discovered hosts")}" />
+          </div>
+          ${["Switch", "Router", "Server", "AP", "Printer", "PLC"]
+            .map(
+              (type) => `
+            <div class="col-md-6">
+              <label class="form-label">قالب ${faType(type)}</label>
+              <input class="form-control tmpl ltr" data-type="${type}" value="${escapeHtml(templates[type] || "")}" />
+            </div>`
+            )
+            .join("")}
+        </div>
+        <div class="btn-list mt-3">
+          <button class="btn btn-primary" id="save-settings" type="button">ذخیره تنظیمات</button>
+          <button class="btn btn-outline-secondary" id="test-zabbix" type="button">آزمون اتصال</button>
+        </div>
+        <p class="text-secondary mt-3 mb-0">زبیکس را دوباره نصب نکنید. فقط URL و توکن API سرور فعلی را وارد کنید. توکن در پاسخ API برنمی‌گردد.</p>
       </div>
-      <div class="toolbar" style="margin-top:14px">
-        <button class="btn" id="save-settings">ذخیره تنظیمات</button>
-        <button class="btn ghost" id="test-zabbix">آزمون اتصال</button>
-      </div>
-      <p class="muted">زبیکس را دوباره نصب نکنید. فقط URL و توکن API سرور فعلی را وارد کنید. توکن در پاسخ API برنمی‌گردد.</p>
     </div>`;
 }
 
@@ -465,24 +663,28 @@ function bindViewEvents() {
   $("#preview-zabbix")?.addEventListener("click", async () => {
     const preview = await api("/api/zabbix/preview");
     $("#preview-box").innerHTML = `
-      <div class="card" style="margin-top:12px">
-        <h2>پیش‌نمایش: ${preview.create} ایجاد، ${preview.exists} موجود ${preview.simulated ? "(نمونه)" : ""}</h2>
-        <div class="table-wrap"><table>
-          <thead><tr><th>IP</th><th>نام</th><th>نوع</th><th>اقدام</th><th>قالب</th></tr></thead>
-          <tbody>
-            ${preview.items
-              .map(
-                (item) => `<tr>
-                  <td>${mono(item.ip)}</td>
-                  <td>${mono(item.hostname || "—")}</td>
-                  <td>${escapeHtml(faType(item.device_type))}</td>
-                  <td>${item.action === "create" ? "ایجاد" : "موجود"}</td>
-                  <td>${mono(item.template || "—")}</td>
-                </tr>`
-              )
-              .join("")}
-          </tbody>
-        </table></div>
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">پیش‌نمایش: ${preview.create} ایجاد، ${preview.exists} موجود ${preview.simulated ? "(نمونه)" : ""}</h3>
+        </div>
+        <div class="table-responsive">
+          <table class="table card-table table-vcenter">
+            <thead><tr><th>IP</th><th>نام</th><th>نوع</th><th>اقدام</th><th>قالب</th></tr></thead>
+            <tbody>
+              ${preview.items
+                .map(
+                  (item) => `<tr>
+                    <td>${mono(item.ip)}</td>
+                    <td>${mono(item.hostname || "—")}</td>
+                    <td>${escapeHtml(faType(item.device_type))}</td>
+                    <td>${item.action === "create" ? "ایجاد" : "موجود"}</td>
+                    <td>${mono(item.template || "—")}</td>
+                  </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
       </div>`;
   });
   $("#sync-zabbix")?.addEventListener("click", syncAll);
@@ -544,12 +746,18 @@ async function syncAll() {
   }
 }
 
-document.querySelectorAll("#nav button").forEach((btn) => {
-  btn.addEventListener("click", () => setView(btn.dataset.view));
+document.querySelectorAll("#nav [data-view]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    setView(link.dataset.view);
+  });
 });
 $("#refresh-btn").addEventListener("click", () => loadAll().catch((error) => toast(error.message)));
 $("#sync-all-btn").addEventListener("click", syncAll);
+$("#theme-toggle")?.addEventListener("click", () => {
+  setTheme(currentTheme() === "dark" ? "light" : "dark");
+});
 
 loadAll().catch((error) => {
-  viewEl.innerHTML = `<div class="card">بارگذاری داشبورد ناموفق بود: ${escapeHtml(error.message)}</div>`;
+  viewEl.innerHTML = `<div class="alert alert-danger">بارگذاری داشبورد ناموفق بود: ${escapeHtml(error.message)}</div>`;
 });

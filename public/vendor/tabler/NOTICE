@@ -1,0 +1,10 @@
+Tabler Core 1.8.6
+https://github.com/tabler/tabler
+MIT License — see LICENSE in this directory.
+
+Vendored files:
+- css/tabler.rtl.min.css
+- js/tabler.min.js
+- js/tabler-theme.min.js
+
+These assets are bundled so the dashboard can run on air-gapped factory networks.
