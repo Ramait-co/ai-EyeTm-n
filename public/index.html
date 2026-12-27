@@ -1,51 +1,170 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-bs-theme="light" data-bs-theme-base="slate" data-bs-navbar-position="combined" data-bs-layout="fluid">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AI IT-Man | عملیات شبکه کارخانه</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/vendor/tabler/css/tabler.rtl.min.css" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <div class="app">
-      <aside class="sidebar">
-        <div class="brand">
-          <div class="brand-mark">IT</div>
-          <div>
-            <strong>AI IT-Man</strong>
-            <span>عملیات شبکه و زیرساخت</span>
+    <script src="/vendor/tabler/js/tabler-theme.min.js"></script>
+    <a href="#content" class="visually-hidden-focusable skip-link">پرش به محتوا</a>
+    <div class="page">
+      <aside class="navbar navbar-vertical navbar-expand-lg" data-bs-theme="dark">
+        <div class="container-fluid">
+          <button
+            class="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#sidebar-menu"
+            aria-controls="sidebar-menu"
+            aria-expanded="false"
+            aria-label="باز کردن منو"
+          >
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="navbar-brand navbar-brand-autodark">
+            <a href="/" class="brand-lockup" aria-label="AI IT-Man">
+              <span class="avatar avatar-sm bg-primary text-white">IT</span>
+              <span class="brand-copy">
+                <strong>AI IT-Man</strong>
+                <small>عملیات شبکه و زیرساخت</small>
+              </span>
+            </a>
           </div>
-        </div>
-        <nav id="nav">
-          <button data-view="overview" class="active">نمای کلی</button>
-          <button data-view="inventory">موجودی تجهیزات</button>
-          <button data-view="conflicts">مرکز تعارض IP</button>
-          <button data-view="zabbix">زبیکس و همگام‌سازی</button>
-          <button data-view="collectors">کلکتورهای سایت</button>
-          <button data-view="settings">تنظیمات</button>
-        </nav>
-        <div class="sidebar-foot">
-          <div id="mode-pill" class="pill demo">در حال بارگذاری…</div>
-          <p>هوشمند پرداز آیریک</p>
+          <div class="collapse navbar-collapse" id="sidebar-menu">
+            <ul class="navbar-nav pt-lg-3" id="nav">
+              <li class="nav-section-title">عملیات</li>
+              <li class="nav-item">
+                <a class="nav-link active" href="#" data-view="overview">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 4h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1"/><path d="M5 16h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1"/><path d="M15 12h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1"/><path d="M15 4h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1"/></svg>
+                  </span>
+                  <span class="nav-link-title">نمای کلی</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="#" data-view="inventory">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M13 9a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-10z"/><path d="M18 8v-3a1 1 0 0 0 -1 -1h-13a1 1 0 0 0 -1 1v12a1 1 0 0 0 1 1h9"/><path d="M16 9h2"/></svg>
+                  </span>
+                  <span class="nav-link-title">موجودی تجهیزات</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="#" data-view="conflicts">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/></svg>
+                  </span>
+                  <span class="nav-link-title">مرکز تعارض IP</span>
+                </a>
+              </li>
+              <li class="nav-section-title">یکپارچه‌سازی</li>
+              <li class="nav-item">
+                <a class="nav-link" href="#" data-view="zabbix">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 12h4l3 8l4 -16l3 8h4"/></svg>
+                  </span>
+                  <span class="nav-link-title">زبیکس و همگام‌سازی</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="#" data-view="collectors">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M21 12h-8a1 1 0 1 0 -1 1v8a9 9 0 0 0 9 -9"/><path d="M16 9a5 5 0 1 0 -7 7"/><path d="M20.486 9a9 9 0 1 0 -11.482 11.495"/></svg>
+                  </span>
+                  <span class="nav-link-title">کلکتورهای سایت</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="#" data-view="settings">
+                  <span class="nav-link-icon d-md-none d-lg-inline-block">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg>
+                  </span>
+                  <span class="nav-link-title">تنظیمات</span>
+                </a>
+              </li>
+            </ul>
+            <div class="navbar-footer">
+              <div class="px-3 py-2">
+                <div id="mode-pill" class="badge bg-yellow-lt">در حال بارگذاری…</div>
+                <div class="text-secondary small mt-2">هوشمند پرداز آیریک</div>
+              </div>
+            </div>
+          </div>
         </div>
       </aside>
-      <main>
-        <header class="topbar">
-          <div>
-            <h1 id="page-title">نمای کلی</h1>
-            <p id="page-sub">پایش تجهیزات، سلامت شبکه و پوشش زبیکس</p>
+
+      <header class="navbar navbar-expand-md d-print-none">
+        <div class="container-xl">
+          <div class="navbar-nav flex-row order-md-last align-items-center gap-2">
+            <div class="nav-item">
+              <button type="button" class="nav-link px-0" id="theme-toggle" title="تغییر حالت روشن/تاریک" aria-label="تغییر حالت روشن/تاریک">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon hide-theme-dark" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon hide-theme-light" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"/></svg>
+              </button>
+            </div>
+            <div class="nav-item d-none d-md-flex">
+              <span id="header-status" class="status status-green">
+                <span class="status-dot status-dot-animated"></span>
+                آماده
+              </span>
+            </div>
+            <div class="nav-item">
+              <button class="btn btn-outline-secondary" id="refresh-btn" type="button">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
+                تازه‌سازی
+              </button>
+            </div>
+            <div class="nav-item">
+              <button class="btn btn-primary" id="sync-all-btn" type="button">همگام‌سازی همه با زبیکس</button>
+            </div>
           </div>
-          <div class="top-actions">
-            <button class="btn ghost" id="refresh-btn">تازه‌سازی</button>
-            <button class="btn" id="sync-all-btn">همگام‌سازی همه با زبیکس</button>
+        </div>
+      </header>
+
+      <div class="page-wrapper">
+        <main id="content" class="d-flex flex-column flex-fill">
+          <div class="page-header d-print-none">
+            <div class="container-xl">
+              <div class="row g-2 align-items-center">
+                <div class="col">
+                  <div class="page-pretitle">داشبورد عملیات شبکه</div>
+                  <h2 class="page-title" id="page-title">نمای کلی</h2>
+                  <div class="text-secondary mt-1" id="page-sub">پایش تجهیزات، سلامت شبکه و پوشش زبیکس</div>
+                </div>
+              </div>
+            </div>
           </div>
-        </header>
-        <div id="banner" class="banner hidden"></div>
-        <section id="view"></section>
-      </main>
+          <div class="page-body">
+            <div class="container-xl">
+              <div id="banner" class="alert alert-warning hidden" role="alert"></div>
+              <section id="view"></section>
+            </div>
+          </div>
+        </main>
+        <footer class="footer footer-transparent d-print-none">
+          <div class="container-xl">
+            <div class="text-secondary">AI IT-Man · رابط کاربری Tabler · مناسب شبکه داخلی کارخانه</div>
+          </div>
+        </footer>
+      </div>
     </div>
-    <div id="toast" class="toast hidden"></div>
+
+    <div class="toast-container position-fixed bottom-0 start-0 p-3">
+      <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true">
+        <div class="toast-header">
+          <span class="avatar avatar-xs bg-primary text-white me-2">IT</span>
+          <strong class="me-auto">AI IT-Man</strong>
+          <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="بستن"></button>
+        </div>
+        <div class="toast-body" id="toast-body"></div>
+      </div>
+    </div>
+
+    <script src="/vendor/tabler/js/tabler.min.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>
