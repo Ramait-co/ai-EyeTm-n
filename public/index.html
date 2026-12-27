@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI IT-Man | عملیات شبکه کارخانه</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">IT</div>
+          <div>
+            <strong>AI IT-Man</strong>
+            <span>عملیات شبکه و زیرساخت</span>
+          </div>
+        </div>
+        <nav id="nav">
+          <button data-view="overview" class="active">نمای کلی</button>
+          <button data-view="inventory">موجودی تجهیزات</button>
+          <button data-view="conflicts">مرکز تعارض IP</button>
+          <button data-view="zabbix">زبیکس و همگام‌سازی</button>
+          <button data-view="collectors">کلکتورهای سایت</button>
+          <button data-view="settings">تنظیمات</button>
+        </nav>
+        <div class="sidebar-foot">
+          <div id="mode-pill" class="pill demo">در حال بارگذاری…</div>
+          <p>هوشمند پرداز آیریک</p>
+        </div>
+      </aside>
+      <main>
+        <header class="topbar">
+          <div>
+            <h1 id="page-title">نمای کلی</h1>
+            <p id="page-sub">پایش تجهیزات، سلامت شبکه و پوشش زبیکس</p>
+          </div>
+          <div class="top-actions">
+            <button class="btn ghost" id="refresh-btn">تازه‌سازی</button>
+            <button class="btn" id="sync-all-btn">همگام‌سازی همه با زبیکس</button>
+          </div>
+        </header>
+        <div id="banner" class="banner hidden"></div>
+        <section id="view"></section>
+      </main>
+    </div>
+    <div id="toast" class="toast hidden"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>
