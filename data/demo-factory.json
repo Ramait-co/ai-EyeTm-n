@@ -1,0 +1,105 @@
+{
+  "site": "کارخانه نمونه آیریک",
+  "site_en": "Ayerik Sample Factory",
+  "collectors": [
+    {
+      "id": "collector-ayerik-demo",
+      "name": "کلکتور سایت کارخانه نمونه",
+      "site": "کارخانه نمونه آیریک",
+      "status": "online",
+      "hostname": "collector-ayerik-vm",
+      "version": "1.0.0",
+      "subnets": ["10.20.10.0/24", "10.20.20.0/24", "10.20.30.0/24", "10.20.40.0/24", "10.20.50.0/24"],
+      "vlans": [
+        {"id": 10, "name": "مدیریت"},
+        {"id": 20, "name": "سرورها"},
+        {"id": 30, "name": "کاربران و بی‌سیم"},
+        {"id": 40, "name": "چاپ و اداری"},
+        {"id": 50, "name": "اتوماسیون صنعتی"}
+      ],
+      "snmp_version": "2c",
+      "snmp_community_set": true,
+      "last_seen_offset_min": 1,
+      "last_scan_offset_min": 4
+    }
+  ],
+  "devices": [
+    {"ip": "10.20.10.1", "mac": "48:8F:5A:11:20:01", "vendor": "MikroTik", "hostname": "gw-ayerik-core", "device_type": "Router", "vlan": 10, "health_status": "online", "latency_ms": 0.8, "packet_loss": 0, "zabbix_status": "synced", "zabbix_hostid": "10401", "snmp_sysname": "gw-ayerik-core", "snmp_sysdescr": "RouterOS CCR2004-16G-2S+", "switch_port": "core-Gi1/0/1", "open_ports": [22, 80, 443, 8291], "last_seen_offset_min": 1},
+    {"ip": "10.20.10.2", "mac": "00:1B:54:22:10:02", "vendor": "Cisco", "hostname": "sw-core-c9300", "device_type": "Switch", "vlan": 10, "health_status": "online", "latency_ms": 1.1, "packet_loss": 0, "zabbix_status": "synced", "zabbix_hostid": "10402", "snmp_sysname": "sw-core-c9300", "snmp_sysdescr": "Cisco IOS-XE Catalyst 9300-48P", "switch_port": "core-Gi1/0/48", "open_ports": [22, 443], "last_seen_offset_min": 1},
+    {"ip": "10.20.10.3", "mac": "00:1B:54:22:10:03", "vendor": "Cisco", "hostname": "sw-access-prod-01", "device_type": "Switch", "vlan": 10, "health_status": "online", "latency_ms": 1.4, "packet_loss": 0, "zabbix_status": "synced", "zabbix_hostid": "10403", "snmp_sysname": "sw-access-prod-01", "snmp_sysdescr": "Cisco IOS Catalyst 9200L-24P", "switch_port": "core-Gi1/0/10", "open_ports": [22, 443], "last_seen_offset_min": 2},
+    {"ip": "10.20.10.4", "mac": "00:1B:54:22:10:04", "vendor": "Cisco", "hostname": "sw-access-ot-01", "device_type": "Switch", "vlan": 10, "health_status": "online", "latency_ms": 1.6, "packet_loss": 0, "zabbix_status": "synced", "zabbix_hostid": "10404", "snmp_sysname": "sw-access-ot-01", "snmp_sysdescr": "Cisco IE-3300-8T2S industrial", "switch_port": "core-Gi1/0/11", "open_ports": [22, 443], "last_seen_offset_min": 2},
+    {"ip": "10.20.10.5", "mac": "00:1B:54:22:10:05", "vendor": "Cisco", "hostname": "sw-access-office-01", "device_type": "Switch", "vlan": 10, "health_status": "degraded", "latency_ms": 18.4, "packet_loss": 4.0, "zabbix_status": "synced", "zabbix_hostid": "10405", "snmp_sysname": "sw-access-office-01", "snmp_sysdescr": "Cisco IOS Catalyst 9200-24T", "switch_port": "core-Gi1/0/12", "open_ports": [22], "last_seen_offset_min": 3},
+    {"ip": "10.20.10.20", "mac": "94:57:A5:20:10:20", "vendor": "HPE", "hostname": "mgmt-jump-01", "device_type": "Server", "vlan": 10, "health_status": "online", "latency_ms": 0.9, "packet_loss": 0, "zabbix_status": "synced", "zabbix_hostid": "10406", "snmp_sysname": "mgmt-jump-01", "snmp_sysdescr": "HPE ProLiant DL20 Gen10", "switch_port": "sw-core Gi1/0/20", "open_ports": [22, 3389], "last_seen_offset_min": 1},
+    {"ip": "10.20.20.11", "mac": "94:57:A5:20:20:11", "vendor": "HPE", "hostname": "esxi-prod-01", "device_type": "Server", "vlan": 20, "health_status": "online", "latency_ms": 0.7, "packet_loss": 0, "zabbix_status": "synced", "zabbix_hostid": "10411", "snmp_sysname": "esxi-prod-01", "snmp_sysdescr": "HPE ProLiant DL380 Gen10", "switch_port": "sw-core Gi1/0/21", "open_ports": [22, 443, 902], "last_seen_offset_min": 1},
+    {"ip": "10.20.20.12", "mac": "94:57:A5:20:20:12", "vendor": "HPE", "hostname": "esxi-prod-02", "device_type": "Server", "vlan": 20, "health_status": "online", "latency_ms": 0.8, "packet_loss": 0, "zabbix_status": "synced", "zabbix_hostid": "10412", "snmp_sysname": "esxi-prod-02", "snmp_sysdescr": "HPE ProLiant DL380 Gen10", "switch_port": "sw-core Gi1/0/22", "open_ports": [22, 443, 902], "last_seen_offset_min": 1},
+    {"ip": "10.20.20.13", "mac": "94:57:A5:20:20:13", "vendor": "HPE", "hostname": "sql-prod-01", "device_type": "Server", "vlan": 20, "health_status": "online", "latency_ms": 1.0, "packet_loss": 0, "zabbix_status": "synced", "zabbix_hostid": "10413", "snmp_sysname": "sql-prod-01", "snmp_sysdescr": "HPE ProLiant DL360 Gen10", "switch_port": "sw-core Gi1/0/23", "open_ports": [22, 1433, 3389], "last_seen_offset_min": 2},
+    {"ip": "10.20.20.14", "mac": "94:57:A5:20:20:14", "vendor": "HPE", "hostname": "file-prod-01", "device_type": "Server", "vlan": 20, "health_status": "online", "latency_ms": 1.2, "packet_loss": 0, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "file-prod-01", "snmp_sysdescr": "HPE ProLiant DL360 Gen10", "switch_port": "sw-core Gi1/0/24", "open_ports": [445, 3389], "last_seen_offset_min": 2},
+    {"ip": "10.20.20.21", "mac": "00:50:56:20:20:21", "vendor": "VMware", "hostname": "app-mes-01", "device_type": "Server", "vlan": 20, "health_status": "online", "latency_ms": 1.3, "packet_loss": 0, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "app-mes-01", "snmp_sysdescr": "VMware Virtual Platform", "switch_port": "vSwitch-prod", "open_ports": [443, 8080], "last_seen_offset_min": 2},
+    {"ip": "10.20.20.22", "mac": "00:50:56:20:20:22", "vendor": "VMware", "hostname": "backup-veeam-01", "device_type": "Server", "vlan": 20, "health_status": "offline", "latency_ms": null, "packet_loss": 100, "zabbix_status": "synced", "zabbix_hostid": "10422", "snmp_sysname": "backup-veeam-01", "snmp_sysdescr": "VMware Virtual Platform", "switch_port": "vSwitch-prod", "open_ports": [], "last_seen_offset_min": 46},
+    {"ip": "10.20.30.31", "mac": "00:1B:54:30:30:31", "vendor": "Cisco", "hostname": "ap-office-01", "device_type": "AP", "vlan": 30, "health_status": "online", "latency_ms": 2.1, "packet_loss": 0, "zabbix_status": "synced", "zabbix_hostid": "10431", "snmp_sysname": "ap-office-01", "snmp_sysdescr": "Cisco Aironet 2802I", "switch_port": "sw-office Gi1/0/8", "open_ports": [22, 443], "last_seen_offset_min": 2},
+    {"ip": "10.20.30.32", "mac": "00:1B:54:30:30:32", "vendor": "Cisco", "hostname": "ap-prod-hall-01", "device_type": "AP", "vlan": 30, "health_status": "online", "latency_ms": 2.4, "packet_loss": 0, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "ap-prod-hall-01", "snmp_sysdescr": "Cisco Aironet 2802I", "switch_port": "sw-prod Gi1/0/8", "open_ports": [22, 443], "last_seen_offset_min": 3},
+    {"ip": "10.20.30.33", "mac": "48:8F:5A:30:30:33", "vendor": "MikroTik", "hostname": "ap-warehouse-01", "device_type": "AP", "vlan": 30, "health_status": "online", "latency_ms": 3.0, "packet_loss": 0, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "ap-warehouse-01", "snmp_sysdescr": "MikroTik cAP ac", "switch_port": "sw-office Gi1/0/18", "open_ports": [22, 8291], "last_seen_offset_min": 3},
+    {"ip": "10.20.30.40", "mac": "F4:8C:EB:30:30:40", "vendor": "HPE", "hostname": "laptop-eng-07", "device_type": "Server", "vlan": 30, "health_status": "online", "latency_ms": 4.2, "packet_loss": 0, "zabbix_status": "skipped", "zabbix_hostid": null, "snmp_sysname": null, "snmp_sysdescr": null, "switch_port": "sw-office Gi1/0/14", "open_ports": [445], "last_seen_offset_min": 5},
+    {"ip": "10.20.40.21", "mac": "B4:B5:2F:40:40:21", "vendor": "HP", "hostname": "prn-office-01", "device_type": "Printer", "vlan": 40, "health_status": "online", "latency_ms": 3.6, "packet_loss": 0, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "prn-office-01", "snmp_sysdescr": "HP LaserJet Enterprise MFP M528", "switch_port": "sw-office Gi1/0/4", "open_ports": [80, 443, 9100], "last_seen_offset_min": 3},
+    {"ip": "10.20.40.22", "mac": "B4:B5:2F:40:40:22", "vendor": "HP", "hostname": "prn-prod-label-01", "device_type": "Printer", "vlan": 40, "health_status": "online", "latency_ms": 4.1, "packet_loss": 0, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "prn-prod-label-01", "snmp_sysdescr": "HP LaserJet Pro M404dn", "switch_port": "sw-prod Gi1/0/4", "open_ports": [80, 9100], "last_seen_offset_min": 4},
+    {"ip": "10.20.40.23", "mac": "00:00:48:40:40:23", "vendor": "Epson", "hostname": "prn-warehouse-01", "device_type": "Printer", "vlan": 40, "health_status": "offline", "latency_ms": null, "packet_loss": 100, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "prn-warehouse-01", "snmp_sysdescr": "Epson WorkForce Pro WF-C579R", "switch_port": "sw-office Gi1/0/6", "open_ports": [], "last_seen_offset_min": 120},
+    {"ip": "10.20.40.25", "mac": "B4:B5:2F:40:40:25", "vendor": "HP", "hostname": "prn-qc-01", "device_type": "Printer", "vlan": 40, "health_status": "online", "latency_ms": 3.9, "packet_loss": 0, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "prn-qc-01", "snmp_sysdescr": "HP Color LaserJet M555", "switch_port": "sw-office Gi1/0/5", "open_ports": [80, 9100], "last_seen_offset_min": 2},
+    {"ip": "10.20.50.11", "mac": "AC:64:17:50:50:11", "vendor": "Siemens", "hostname": "plc-line-a-s7", "device_type": "PLC", "vlan": 50, "health_status": "online", "latency_ms": 1.8, "packet_loss": 0, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "plc-line-a", "snmp_sysdescr": "Siemens SIMATIC S7-1500", "switch_port": "sw-ot Gi1/0/2", "open_ports": [102, 502], "last_seen_offset_min": 1},
+    {"ip": "10.20.50.12", "mac": "AC:64:17:50:50:12", "vendor": "Siemens", "hostname": "plc-line-b-s7", "device_type": "PLC", "vlan": 50, "health_status": "online", "latency_ms": 1.9, "packet_loss": 0, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "plc-line-b", "snmp_sysdescr": "Siemens SIMATIC S7-1200", "switch_port": "sw-ot Gi1/0/3", "open_ports": [102], "last_seen_offset_min": 1},
+    {"ip": "10.20.50.13", "mac": "00:80:F4:50:50:13", "vendor": "Schneider Electric", "hostname": "plc-pack-m340", "device_type": "PLC", "vlan": 50, "health_status": "online", "latency_ms": 2.2, "packet_loss": 0, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "plc-pack", "snmp_sysdescr": "Schneider Modicon M340", "switch_port": "sw-ot Gi1/0/4", "open_ports": [502], "last_seen_offset_min": 2},
+    {"ip": "10.20.50.14", "mac": "00:00:BC:50:50:14", "vendor": "Allen-Bradley", "hostname": "plc-filler-l83", "device_type": "PLC", "vlan": 50, "health_status": "degraded", "latency_ms": 22.0, "packet_loss": 6.0, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "plc-filler", "snmp_sysdescr": "Allen-Bradley CompactLogix 5380", "switch_port": "sw-ot Gi1/0/5", "open_ports": [44818], "last_seen_offset_min": 2},
+    {"ip": "10.20.50.18", "mac": "AC:64:17:50:50:18", "vendor": "Siemens", "hostname": "plc-hmi-line-a", "device_type": "PLC", "vlan": 50, "health_status": "online", "latency_ms": 2.0, "packet_loss": 0, "zabbix_status": "pending", "zabbix_hostid": null, "snmp_sysname": "hmi-line-a", "snmp_sysdescr": "Siemens SIMATIC HMI TP1200", "switch_port": "sw-ot Gi1/0/8", "open_ports": [102, 443], "last_seen_offset_min": 1},
+    {"ip": "10.20.50.30", "mac": "00:1B:54:50:50:30", "vendor": "Cisco", "hostname": "cam-ot-gate-01", "device_type": "AP", "vlan": 50, "health_status": "online", "latency_ms": 2.8, "packet_loss": 0, "zabbix_status": "skipped", "zabbix_hostid": null, "snmp_sysname": "cam-ot-gate-01", "snmp_sysdescr": "Cisco industrial camera endpoint", "switch_port": "sw-ot Gi1/0/12", "open_ports": [80, 554], "last_seen_offset_min": 3}
+  ],
+  "arp_observations": [
+    {"ip": "10.20.50.18", "mac": "AC:64:17:50:50:18", "vendor": "Siemens", "hostname": "plc-hmi-line-a", "switch_port": "sw-ot Gi1/0/8", "source": "switch-arp", "seen_offset_min": 1},
+    {"ip": "10.20.50.18", "mac": "00:0C:29:9A:18:77", "vendor": "VMware", "hostname": "eng-laptop-temp", "switch_port": "sw-ot Gi1/0/16", "source": "gratuitous-arp", "seen_offset_min": 2},
+    {"ip": "10.20.40.25", "mac": "B4:B5:2F:40:40:25", "vendor": "HP", "hostname": "prn-qc-01", "switch_port": "sw-office Gi1/0/5", "source": "switch-arp", "seen_offset_min": 2},
+    {"ip": "10.20.40.25", "mac": "B4:B5:2F:40:40:99", "vendor": "HP", "hostname": "prn-qc-spare", "switch_port": "sw-office Gi1/0/7", "source": "switch-mac", "seen_offset_min": 3}
+  ],
+  "conflicts": [
+    {
+      "ip": "10.20.50.18",
+      "status": "active",
+      "first_seen_offset_min": 38,
+      "last_seen_offset_min": 1,
+      "notes": "یک لپ‌تاپ مهندسی با IP ثابت HMI خط A پاسخ می‌دهد.",
+      "claims": [
+        {"mac": "AC:64:17:50:50:18", "vendor": "Siemens", "hostname": "plc-hmi-line-a", "switch_port": "sw-ot Gi1/0/8", "source": "switch-arp"},
+        {"mac": "00:0C:29:9A:18:77", "vendor": "VMware", "hostname": "eng-laptop-temp", "switch_port": "sw-ot Gi1/0/16", "source": "gratuitous-arp"}
+      ]
+    },
+    {
+      "ip": "10.20.40.25",
+      "status": "active",
+      "first_seen_offset_min": 95,
+      "last_seen_offset_min": 2,
+      "notes": "دو چاپگر HP روی یک IP ثابت تنظیم شده‌اند.",
+      "claims": [
+        {"mac": "B4:B5:2F:40:40:25", "vendor": "HP", "hostname": "prn-qc-01", "switch_port": "sw-office Gi1/0/5", "source": "switch-arp"},
+        {"mac": "B4:B5:2F:40:40:99", "vendor": "HP", "hostname": "prn-qc-spare", "switch_port": "sw-office Gi1/0/7", "source": "switch-mac"}
+      ]
+    }
+  ],
+  "alerts": [
+    {"severity": "critical", "title": "تعارض IP فعال روی 10.20.50.18", "message": "دو MAC متفاوت برای HMI خط A دیده شد. احتمال قطع ارتباط PLC وجود دارد.", "device_ip": "10.20.50.18", "offset_min": 2},
+    {"severity": "critical", "title": "تعارض IP فعال روی 10.20.40.25", "message": "چاپگر کنترل کیفیت و چاپگر یدکی یک آدرس مشترک دارند.", "device_ip": "10.20.40.25", "offset_min": 3},
+    {"severity": "warning", "title": "سرور پشتیبان آفلاین است", "message": "backup-veeam-01 از ۴۶ دقیقه پیش پاسخ ICMP نمی‌دهد.", "device_ip": "10.20.20.22", "offset_min": 12},
+    {"severity": "warning", "title": "PLC پرکن با تأخیر بالا", "message": "plc-filler-l83 تأخیر ۲۲ میلی‌ثانیه و ۶٪ از دست رفتن بسته دارد.", "device_ip": "10.20.50.14", "offset_min": 6},
+    {"severity": "info", "title": "همگام‌سازی زبیکس ناقص است", "message": "چند تجهیز OT و چاپگر هنوز به زبیکس اضافه نشده‌اند.", "device_ip": null, "offset_min": 8},
+    {"severity": "warning", "title": "چاپگر انبار آفلاین است", "message": "prn-warehouse-01 از دو ساعت پیش در شبکه دیده نشده است.", "device_ip": "10.20.40.23", "offset_min": 40}
+  ],
+  "zabbix": {
+    "url": "",
+    "default_hostgroup": "Discovered hosts",
+    "simulated": true,
+    "templates": {
+      "Switch": "Cisco IOS by SNMP",
+      "Router": "MikroTik by SNMP",
+      "Server": "Linux by Zabbix agent",
+      "AP": "Generic by SNMP",
+      "Printer": "Generic by SNMP",
+      "PLC": "ICMP Ping"
+    }
+  }
+}
