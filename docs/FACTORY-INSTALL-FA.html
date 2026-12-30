@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <title>آموزش نصب، راه‌اندازی و استفاده از AI IT-Man روی اوبونتو</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 18mm 16mm 20mm 16mm;
+        @bottom-center {
+          content: "AI IT-Man  |  صفحه " counter(page);
+          font-family: "Noto Sans Arabic", sans-serif;
+          font-size: 10px;
+          color: #5c6b7a;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        font-family: "Noto Sans Arabic", "Noto Naskh Arabic", sans-serif;
+        color: #1f2a37;
+        line-height: 1.85;
+        font-size: 12.5px;
+      }
+      h1 { font-size: 22px; margin: 0 0 8px; color: #0b3b66; }
+      h2 {
+        font-size: 16px;
+        margin: 22px 0 8px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid #d7e2ee;
+        color: #0b3b66;
+      }
+      h3 { font-size: 13.5px; margin: 14px 0 6px; }
+      p, li { margin: 0 0 6px; }
+      .lead { color: #3d4d5c; }
+      .note, .warn {
+        border: 1px solid #d7e2ee;
+        border-radius: 8px;
+        padding: 8px 12px;
+        margin: 10px 0 14px;
+        background: #f6f9fc;
+      }
+      .warn { background: #fff7ea; border-color: #efd2b4; }
+      code, pre {
+        font-family: "DejaVu Sans Mono", monospace;
+        direction: ltr;
+        text-align: left;
+        unicode-bidi: isolate;
+      }
+      code {
+        background: #eef3f8;
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 11px;
+      }
+      pre {
+        background: #12202e;
+        color: #e8eef5;
+        padding: 10px 12px;
+        border-radius: 8px;
+        white-space: pre-wrap;
+        font-size: 11px;
+        line-height: 1.55;
+      }
+      ol, ul { padding-right: 20px; padding-left: 0; }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 8px 0 12px;
+      }
+      th, td {
+        border: 1px solid #d7e2ee;
+        padding: 6px 8px;
+        text-align: right;
+        vertical-align: top;
+      }
+      th { background: #eef3f8; }
+      .ltr { direction: ltr; text-align: left; unicode-bidi: isolate; }
+    </style>
+  </head>
+  <body>
+    <h1>آموزش نصب، راه‌اندازی و استفاده از AI IT-Man روی اوبونتو</h1>
+    <p class="lead">این راهنما برای استقرار فردا روی سرور کارخانه است. زبیکس از قبل روی شبکه نصب است و این سامانه فقط به API آن وصل می‌شود.</p>
+
+    <div class="warn">
+      بسته هنوز روی شاخه <span class="ltr">main</span> نیست. تا وقتی PR شماره ۳ merge نشده، فایل را از این لینک بگیرید:<br />
+      <span class="ltr">https://github.com/Ramait-co/ai-EyeTman/raw/cursor/dashboard-security-hardening-cab7/dist/ai-itman-factory-20261230.tar.gz</span>
+    </div>
+
+    <h2>قبل از شروع چه چیزهایی لازم است</h2>
+    <p>دو نقش جدا دارید:</p>
+    <ol>
+      <li><strong>سرور مرکزی:</strong> داشبورد و دیتابیس. روی شبکه مدیریت.</li>
+      <li><strong>کلکتور سایت:</strong> اسکن شبکه کارخانه. باید داخل همان VLANهایی باشد که می‌خواهید ببینید.</li>
+    </ol>
+    <p>اگر برای تست فقط یک اوبونتو دارید، هر دو را می‌توانید روی همان ماشین بالا بیاورید. برای کار واقعی بهتر است جدا باشند.</p>
+    <p>حداقل سرور: ۲ هسته، ۴ گیگ رم، ۲۰ گیگ دیسک. زبیکس را دوباره نصب نکنید. فقط آدرس و توکن API زبیکس فعلی را لازم دارید.</p>
+    <p>روی کاغذ این‌ها را آماده کنید:</p>
+    <ul>
+      <li>IP سرور مرکزی، مثلاً <span class="ltr">10.20.10.10</span></li>
+      <li>آدرس زبیکس، مثلاً <span class="ltr">https://zabbix.factory.local</span></li>
+      <li>توکن API زبیکس</li>
+      <li>ساب‌نت‌هایی که باید اسکن شوند، مثلاً <span class="ltr">10.20.10.0/24,10.20.20.0/24</span></li>
+      <li>community یا کاربر SNMPv3 تجهیزات</li>
+    </ul>
+
+    <h2>مرحله ۱ — نصب اوبونتو</h2>
+    <p>روی هر دو ماشین Ubuntu Server 22.04 یا 24.04 نصب کنید. بعد از نصب:</p>
+    <pre>sudo apt update
+sudo apt upgrade -y
+sudo apt install -y ca-certificates curl gnupg tar python3
+hostname -I</pre>
+    <p>IP را یادداشت کنید. برای سرور مرکزی یک IP ثابت بگذارید.</p>
+    <p>اگر فایروال روشن است، روی سرور مرکزی فقط از شبکه مدیریت پورت ۸۰۰۰ را باز کنید:</p>
+    <pre>sudo ufw allow from 10.20.10.0/24 to any port 8000 proto tcp
+sudo ufw enable</pre>
+    <p>ساب‌نت را با شبکه خودتان عوض کنید. داشبورد را روی اینترنت باز نکنید.</p>
+
+    <h2>مرحله ۲ — نصب Docker روی هر دو ماشین</h2>
+    <pre>sudo apt install -y docker.io docker-compose-v2
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"</pre>
+    <p>یک بار خارج شوید و دوباره وارد شوید. بعد چک کنید:</p>
+    <pre>docker --version
+docker compose version</pre>
+    <p>اگر <span class="ltr">permission denied</span> دیدید، هنوز عضو گروه <span class="ltr">docker</span> نشده‌اید.</p>
+
+    <h2>مرحله ۳ — آوردن بسته روی سرور مرکزی</h2>
+    <pre>cd ~
+curl -L -o ai-itman-factory-20261230.tar.gz \
+  https://github.com/Ramait-co/ai-EyeTman/raw/cursor/dashboard-security-hardening-cab7/dist/ai-itman-factory-20261230.tar.gz
+tar -xzf ai-itman-factory-20261230.tar.gz
+cd ai-itman-factory-20261230
+ls</pre>
+    <p>باید فایل‌هایی مثل <span class="ltr">docker-compose.yml</span> و پوشه <span class="ltr">scripts</span> را ببینید. اگر سرور کارخانه اینترنت ندارد، فایل را با فلش یا سیستم دیگر منتقل کنید.</p>
+
+    <h2>مرحله ۴ — تنظیم فایل env سرور</h2>
+    <pre>cp .env.example .env
+nano .env</pre>
+    <p>این چند خط را عوض کنید:</p>
+    <pre>DEMO_MODE=auto
+COLLECTOR_TOKEN=replace-with-long-collector-token
+DASHBOARD_TOKEN=replace-with-long-dashboard-token
+ZABBIX_URL=https://zabbix.factory.local
+ZABBIX_API_TOKEN=replace-with-zabbix-api-token</pre>
+    <p>دو توکن را خودتان بسازید و جایی امن یادداشت کنید. <span class="ltr">DASHBOARD_TOKEN</span> برای ورود به داشبورد است. <span class="ltr">COLLECTOR_TOKEN</span> را بعداً روی کلکتور هم عیناً می‌گذارید.</p>
+    <p>ذخیره در nano: <span class="ltr">Ctrl+O</span> سپس Enter، خروج: <span class="ltr">Ctrl+X</span>.</p>
+
+    <h2>مرحله ۵ — بالا آوردن سرور مرکزی</h2>
+    <pre>bash scripts/install-server.sh</pre>
+    <p>اگر توکن‌ها هنوز نمونه باشند، اسکریپت مقدار تصادفی می‌سازد و چاپ می‌کند. همان‌ها را بردارید.</p>
+    <pre>docker compose --profile server ps
+curl http://127.0.0.1:8000/api/health</pre>
+    <p>باید وضعیت <span class="ltr">ok</span> برگردد. از یک کامپیوتر روی شبکه مدیریت مرورگر را باز کنید:</p>
+    <p class="ltr">http://SERVER_IP:8000</p>
+    <p>صفحه ورود می‌آید. <span class="ltr">DASHBOARD_TOKEN</span> را وارد کنید. اولین بار داده نمونه «کارخانه نمونه آیریک» را می‌بینید. این طبیعی است تا وقتی کلکتور واقعی گزارش بفرستد.</p>
+
+    <h2>مرحله ۶ — وصل کردن زبیکس</h2>
+    <ol>
+      <li>از منو <strong>تنظیمات</strong> را باز کنید.</li>
+      <li>آدرس زبیکس و توکن API را وارد کنید.</li>
+      <li><strong>ذخیره تنظیمات</strong> را بزنید.</li>
+      <li><strong>آزمون اتصال</strong> را بزنید.</li>
+    </ol>
+    <p>اگر موفق باشد، نسخه API زبیکس را می‌بینید. بعد به صفحه <strong>زبیکس و همگام‌سازی</strong> بروید:</p>
+    <ol>
+      <li><strong>پیش‌نمایش همگام‌سازی</strong></li>
+      <li>اگر درست بود، <strong>همگام‌سازی همه</strong></li>
+    </ol>
+    <p>میزبان تکراری ساخته نمی‌شود. قالب‌هایی مثل <span class="ltr">Cisco IOS by SNMP</span> باید از قبل در زبیکس موجود باشند. اگر نام قالب‌های شما فرق دارد، در تنظیمات عوض کنید.</p>
+
+    <h2>مرحله ۷ — نصب کلکتور روی ماشین سایت</h2>
+    <p>روی ماشین کلکتور همان بسته را باز کنید:</p>
+    <pre>cd ~
+tar -xzf ai-itman-factory-20261230.tar.gz
+cd ai-itman-factory-20261230
+cp .env.example .env
+nano .env</pre>
+    <p>این‌ها را تنظیم کنید:</p>
+    <pre>CENTRAL_SERVER_URL=http://10.20.10.10:8000
+COLLECTOR_TOKEN=same-token-as-server
+COLLECTOR_ID=factory-1
+COLLECTOR_NAME=Factory Site Collector
+SITE_NAME=Factory
+TARGET_SUBNETS=10.20.10.0/24,10.20.20.0/24
+SNMP_VERSION=2c
+SNMP_COMMUNITY=replace-with-real-community
+SCAN_INTERVAL=120</pre>
+    <p>IP و ساب‌نت را با شبکه خودتان عوض کنید. اگر SNMPv3 دارید:</p>
+    <pre>SNMP_VERSION=3
+SNMP_V3_USER=monitor
+SNMP_V3_AUTH=replace-with-auth-password
+SNMP_V3_PRIV=replace-with-priv-password</pre>
+    <p>سپس:</p>
+    <pre>bash scripts/install-collector.sh
+docker compose --profile collector logs -f</pre>
+    <p>باید پیام ارسال موفق گزارش را ببینید. کلکتور تقریباً هر ۲ دقیقه اسکن می‌کند. بعد داشبورد را تازه کنید. بنر حالت نمونه باید برود و موجودی زنده بیاید.</p>
+
+    <h2>مرحله ۸ — استفاده روزانه</h2>
+    <p><strong>ورود:</strong> <span class="ltr">http://SERVER_IP:8000</span> سپس توکن داشبورد. خروج از دکمه خروج.</p>
+    <p><strong>نمای کلی:</strong> تعداد تجهیزات، آنلاین/آفلاین، تعارض IP، پوشش زبیکس، هشدارها.</p>
+    <p><strong>موجودی تجهیزات:</strong> جستجو با IP یا MAC یا نام. فیلتر نوع و وضعیت. برای تجهیز جامانده: افزودن به زبیکس. IP و MAC همیشه چپ‌به‌راست دیده می‌شوند.</p>
+    <p><strong>مرکز تعارض IP:</strong> اگر دو دستگاه یک IP داشته باشند، اینجا می‌آید. بعد از درست کردن شبکه، علامت رفع‌شده را بزنید.</p>
+    <p><strong>کلکتورهای سایت:</strong> وضعیت کلکتور و آخرین اسکن. اگر اسکن فوری خواستید: اسکن درخواستی.</p>
+    <p><strong>تنظیمات:</strong> آدرس و توکن زبیکس و نام قالب‌ها.</p>
+    <p><strong>حالت تاریک:</strong> دکمه ماه/خورشید در هدر.</p>
+    <table>
+      <thead>
+        <tr><th>وضعیت</th><th>معنی</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>آنلاین</td><td>پاسخ سالم</td></tr>
+        <tr><td>ناپایدار</td><td>پاسخ می‌دهد ولی بسته از دست می‌رود</td></tr>
+        <tr><td>آفلاین</td><td>در اسکن آخر دیده نشد</td></tr>
+        <tr><td>همگام</td><td>در زبیکس ثبت شده</td></tr>
+        <tr><td>در انتظار</td><td>هنوز به زبیکس نرفته</td></tr>
+      </tbody>
+    </table>
+
+    <h2>مرحله ۹ — اگر کار نکرد</h2>
+    <p>صفحه باز نمی‌شود:</p>
+    <pre>docker compose --profile server ps
+docker compose --profile server logs -f</pre>
+    <p>توکن ورود رد می‌شود: مقدار <span class="ltr">DASHBOARD_TOKEN</span> را در فایل env سرور ببینید، بعد:</p>
+    <pre>docker compose --profile server up -d --build</pre>
+    <p>کلکتور گزارش نمی‌فرستد:</p>
+    <pre>docker compose --profile collector logs -f</pre>
+    <p><span class="ltr">CENTRAL_SERVER_URL</span> و <span class="ltr">COLLECTOR_TOKEN</span> باید دقیقاً با سرور یکی باشند. از کلکتور این را تست کنید:</p>
+    <pre>curl http://SERVER_IP:8000/api/health</pre>
+    <p>موجودی خالی است: کلکتور باید به ساب‌نت‌ها ping و ARP داشته باشد. ماشین کلکتور را داخل همان VLAN بگذارید.</p>
+    <p>آزمون زبیکس شکست می‌خورد: از سرور مرکزی آدرس زبیکس را باز کنید و توکن API را چک کنید.</p>
+
+    <h2>مرحله ۱۰ — توقف و روشن شدن دوباره</h2>
+    <pre>docker compose --profile server stop
+docker compose --profile collector stop</pre>
+    <p>برای روشن کردن دوباره همان <span class="ltr">install-server.sh</span> یا <span class="ltr">install-collector.sh</span> کافی است. داده‌ها پاک نمی‌شوند.</p>
+
+    <div class="note">
+      ترتیب فردا همین است: اوبونتو، Docker، سرور مرکزی، ورود به داشبورد، زبیکس، کلکتور، موجودی زنده.
+    </div>
+  </body>
+</html>
