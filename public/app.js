@@ -148,9 +148,14 @@ function setTheme(theme) {
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
   });
+  if (response.status === 401 && path !== "/api/login") {
+    showLogin("نشست شما منقضی شده است. دوباره وارد شوید.");
+    throw new Error("ورود به داشبورد لازم است.");
+  }
   const text = await response.text();
   let data = {};
   try {
@@ -758,6 +763,55 @@ $("#theme-toggle")?.addEventListener("click", () => {
   setTheme(currentTheme() === "dark" ? "light" : "dark");
 });
 
-loadAll().catch((error) => {
-  viewEl.innerHTML = `<div class="alert alert-danger">بارگذاری داشبورد ناموفق بود: ${escapeHtml(error.message)}</div>`;
+function showLogin(message = "") {
+  $("#login-screen")?.classList.remove("hidden");
+  $("#app-shell")?.classList.add("hidden");
+  const errorEl = $("#login-error");
+  if (errorEl) {
+    errorEl.textContent = message;
+    errorEl.classList.toggle("hidden", !message);
+  }
+}
+
+function showApp() {
+  $("#login-screen")?.classList.add("hidden");
+  $("#app-shell")?.classList.remove("hidden");
+}
+
+async function ensureSession() {
+  const session = await api("/api/session");
+  if (!session.authenticated) {
+    showLogin();
+    return false;
+  }
+  showApp();
+  return true;
+}
+
+$("#login-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    await api("/api/login", { method: "POST", body: JSON.stringify({ token: $("#dashboard-token").value }) });
+    $("#dashboard-token").value = "";
+    showLogin();
+    showApp();
+    await loadAll();
+  } catch (error) {
+    showLogin(error.message);
+  }
 });
+
+$("#logout-btn")?.addEventListener("click", async () => {
+  try {
+    await api("/api/logout", { method: "POST" });
+  } catch {
+    /* session already gone */
+  }
+  showLogin();
+});
+
+ensureSession()
+  .then((ok) => (ok ? loadAll() : null))
+  .catch((error) => {
+    showLogin(error.message);
+  });

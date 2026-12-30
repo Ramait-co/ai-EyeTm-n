@@ -48,6 +48,11 @@ export async function ensureReady() {
   if (!(await getSetting("collector_token"))) {
     await setSetting("collector_token", process.env.COLLECTOR_TOKEN || randomBytes(18).toString("base64url"));
   }
+  if (process.env.DASHBOARD_TOKEN?.trim()) {
+    await setSetting("dashboard_token", process.env.DASHBOARD_TOKEN.trim());
+  } else if (!(await getSetting("dashboard_token"))) {
+    await setSetting("dashboard_token", randomBytes(18).toString("base64url"));
+  }
   const live = await sql<{ n: string }>("select count(*)::text as n from collectors where is_demo = false");
   if (Number(live[0]?.n || 0) === 0) {
     const demo = await sql<{ n: string }>("select count(*)::text as n from devices where is_demo = true");

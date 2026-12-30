@@ -5,12 +5,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from .auth import COOKIE_NAME, is_public_path, request_dashboard_token, tokens_match
 from .config import DEMO_MODE, STATIC_DIR
 from .db import Alert, Collector, Device, IpConflict, SessionLocal, get_session, init_db
 from .ingest import ingest_report
@@ -18,6 +19,7 @@ from .seed import seed_demo_if_needed
 from .settings_store import (
     DEFAULT_TEMPLATES,
     collector_token,
+    dashboard_token,
     ensure_defaults,
     get_setting,
     set_setting,
@@ -49,6 +51,10 @@ class CollectorConfigIn(BaseModel):
 
 class ResolveIn(BaseModel):
     notes: str | None = None
+
+
+class LoginIn(BaseModel):
+    token: str = ""
 
 
 def db_session():
@@ -194,7 +200,7 @@ def require_collector_token(session: Session, authorization: str | None) -> None
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="توکن کلکتور لازم است.")
     provided = authorization.removeprefix("Bearer ").strip()
-    if not expected or provided != expected:
+    if not tokens_match(provided, expected):
         raise HTTPException(status_code=401, detail="توکن کلکتور نامعتبر است.")
 
 
@@ -253,9 +259,51 @@ def on_startup() -> None:
         session.close()
 
 
+@app.middleware("http")
+async def require_dashboard_auth(request: Request, call_next):
+    path = request.url.path
+    if is_public_path(path):
+        return await call_next(request)
+    session = SessionLocal()
+    try:
+        expected = dashboard_token(session)
+    finally:
+        session.close()
+    if not tokens_match(request_dashboard_token(request), expected):
+        return JSONResponse({"detail": "ورود به داشبورد لازم است."}, status_code=401)
+    return await call_next(request)
+
+
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "ai-it-man"}
+
+
+@app.get("/api/session")
+def session_status(request: Request, session: Session = Depends(db_session)) -> dict[str, bool]:
+    return {"authenticated": tokens_match(request_dashboard_token(request), dashboard_token(session))}
+
+
+@app.post("/api/login")
+def login(body: LoginIn, request: Request, response: Response, session: Session = Depends(db_session)) -> dict[str, bool]:
+    if not tokens_match(body.token.strip(), dashboard_token(session)):
+        raise HTTPException(status_code=401, detail="توکن داشبورد نادرست است.")
+    response.set_cookie(
+        COOKIE_NAME,
+        body.token.strip(),
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+        max_age=12 * 60 * 60,
+        path="/",
+    )
+    return {"ok": True}
+
+
+@app.post("/api/logout")
+def logout(response: Response) -> dict[str, bool]:
+    response.delete_cookie(COOKIE_NAME, path="/")
+    return {"ok": True}
 
 
 @app.get("/api/mode")
@@ -621,13 +669,29 @@ def index() -> FileResponse:
     return FileResponse(index_path)
 
 
+def safe_static_file(path: str) -> Path | None:
+    if not path or path.startswith("api/") or "\x00" in path:
+        return None
+    base = static_dir.resolve()
+    candidate = (static_dir / path).resolve()
+    try:
+        candidate.relative_to(base)
+    except ValueError:
+        return None
+    if candidate.is_file():
+        return candidate
+    return None
+
+
 @app.get("/{path:path}")
 def spa_fallback(path: str):
     if path.startswith("api/"):
         raise HTTPException(status_code=404, detail="not found")
-    candidate = static_dir / path
-    if candidate.exists() and candidate.is_file():
+    candidate = safe_static_file(path)
+    if candidate is not None:
         return FileResponse(candidate)
+    if ".." in Path(path).parts:
+        raise HTTPException(status_code=404, detail="not found")
     index_path = static_dir / "index.html"
     if index_path.exists():
         return FileResponse(index_path)

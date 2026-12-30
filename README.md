@@ -22,12 +22,16 @@
 
 ```bash
 cp .env.example .env
-# ZABBIX_URL و ZABBIX_API_TOKEN و COLLECTOR_TOKEN را ویرایش کنید
+# ZABBIX_URL و ZABBIX_API_TOKEN و COLLECTOR_TOKEN و DASHBOARD_TOKEN را ویرایش کنید
 
 docker compose --profile server up -d --build
 ```
 
 داشبورد: [http://SERVER_IP:8000](http://SERVER_IP:8000)
+
+ورود به داشبورد با `DASHBOARD_TOKEN` انجام می‌شود. APIهای مدیریتی بدون این توکن پاسخ ۴۰۱ می‌دهند. توکن کلکتور فقط بعد از ورود در دسترس است.
+
+سرور را فقط روی شبکه مدیریت کارخانه در دسترس بگذارید. در صورت امکان TLS را با `SSL_CERTFILE` و `SSL_KEYFILE` فعال کنید یا پشت reverse proxy با HTTPS قرار دهید.
 
 اجرای محلی بدون داکر:
 
@@ -35,7 +39,7 @@ docker compose --profile server up -d --build
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r server/requirements.txt pytest
-uvicorn app.main:app --app-dir server --host 0.0.0.0 --port 8000
+cd server && python -m app.run
 ```
 
 ## اجرای کلکتور روی ماشین لینوکس کارخانه
