@@ -16,7 +16,8 @@ node_modules/
 .next/
 .pglite/
 out/
-dist/
+dist/*
+!dist/ai-itman-factory-*.tar.gz
 .DS_Store
 *.log
 .cursor/

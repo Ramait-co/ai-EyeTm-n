@@ -29,7 +29,7 @@
 bash scripts/package-factory.sh
 ```
 
-خروجی در `dist/ai-itman-factory-YYYYMMDD.tar.gz` ساخته می‌شود. همین فایل را به سرور کارخانه منتقل کنید.
+خروجی در `dist/ai-itman-factory-YYYYMMDD.tar.gz` ساخته می‌شود. همین فایل را به سرور کارخانه منتقل کنید. اگر بسته از قبل داخل مخزن GitHub باشد، همان فایل `dist/` را دانلود کنید.
 
 ## ۴. نصب سرور مرکزی
 

@@ -75,7 +75,7 @@ docker compose --profile collector up -d --build
 bash scripts/package-factory.sh
 ```
 
-خروجی `dist/ai-itman-factory-YYYYMMDD.tar.gz` است. روی سرور مرکزی `bash scripts/install-server.sh` و روی ماشین سایت `bash scripts/install-collector.sh` را اجرا کنید.
+خروجی `dist/ai-itman-factory-YYYYMMDD.tar.gz` است. بسته آماده نصب کارخانه در همین مسیر داخل مخزن هم قرار می‌گیرد. روی سرور مرکزی `bash scripts/install-server.sh` و روی ماشین سایت `bash scripts/install-collector.sh` را اجرا کنید.
 
 ## آزمون
 
