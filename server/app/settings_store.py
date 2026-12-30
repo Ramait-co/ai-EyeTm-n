@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from .config import COLLECTOR_TOKEN, ZABBIX_API_TOKEN, ZABBIX_DEFAULT_HOSTGROUP, ZABBIX_URL
+from .config import COLLECTOR_TOKEN, DASHBOARD_TOKEN, ZABBIX_API_TOKEN, ZABBIX_DEFAULT_HOSTGROUP, ZABBIX_URL
 from .db import Setting
 
 DEFAULT_TEMPLATES = {
@@ -45,6 +45,12 @@ def ensure_defaults(session: Session) -> None:
         set_setting(session, "zabbix_templates", json.dumps(DEFAULT_TEMPLATES, ensure_ascii=False))
     if not get_setting(session, "collector_token"):
         set_setting(session, "collector_token", COLLECTOR_TOKEN or secrets.token_urlsafe(24))
+    if DASHBOARD_TOKEN:
+        set_setting(session, "dashboard_token", DASHBOARD_TOKEN)
+    elif not get_setting(session, "dashboard_token"):
+        generated = secrets.token_urlsafe(24)
+        set_setting(session, "dashboard_token", generated)
+        print(f"DASHBOARD_TOKEN was empty; generated dashboard token: {generated}", flush=True)
     session.commit()
 
 
@@ -70,3 +76,7 @@ def zabbix_settings(session: Session, include_secret: bool = False) -> dict[str,
 
 def collector_token(session: Session) -> str:
     return get_setting(session, "collector_token")
+
+
+def dashboard_token(session: Session) -> str:
+    return get_setting(session, "dashboard_token")

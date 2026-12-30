@@ -18,6 +18,7 @@ os.environ["DATA_DIR"] = str(ROOT / "data")
 os.environ["STATIC_DIR"] = str(ROOT / "public")
 os.environ["DEMO_PATH"] = str(ROOT / "data" / "demo-factory.json")
 os.environ["COLLECTOR_TOKEN"] = "test-collector-token"
+os.environ["DASHBOARD_TOKEN"] = "test-dashboard-token"
 os.environ.pop("ZABBIX_URL", None)
 os.environ.pop("ZABBIX_API_TOKEN", None)
 
@@ -38,6 +39,7 @@ def client(tmp_path, monkeypatch):
     config.DATA_DIR = tmp_path
     config.DEMO_MODE = "auto"
     config.COLLECTOR_TOKEN = "test-collector-token"
+    config.DASHBOARD_TOKEN = "test-dashboard-token"
     config.DEMO_PATH = ROOT / "data" / "demo-factory.json"
     config.STATIC_DIR = ROOT / "public"
 
@@ -50,7 +52,12 @@ def client(tmp_path, monkeypatch):
     db.Base.metadata.create_all(db.engine)
 
     import app.main as main
+    import app.settings_store as settings_store
 
+    settings_store.COLLECTOR_TOKEN = "test-collector-token"
+    settings_store.DASHBOARD_TOKEN = "test-dashboard-token"
     main.STATIC_DIR = ROOT / "public"
     with TestClient(main.app) as test_client:
+        login = test_client.post("/api/login", json={"token": "test-dashboard-token"})
+        assert login.status_code == 200
         yield test_client

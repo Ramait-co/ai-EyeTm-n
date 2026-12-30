@@ -41,6 +41,29 @@ async function readBody(request: NextRequest) {
   }
 }
 
+async function dashboardToken() {
+  const rows = await (await import("../../../src/lib/db")).sql<{ value: string }>(
+    "select value from settings where key = $1",
+    ["dashboard_token"],
+  );
+  return rows[0]?.value || "";
+}
+
+function requestDashboardToken(request: NextRequest) {
+  const cookie = request.cookies.get("itman_dash")?.value || "";
+  const header = request.headers.get("authorization") || "";
+  const bearer = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  return cookie || bearer;
+}
+
+async function requireDashboard(request: NextRequest) {
+  const expected = await dashboardToken();
+  if (!expected || requestDashboardToken(request) !== expected) {
+    return error("ورود به داشبورد لازم است.", 401);
+  }
+  return null;
+}
+
 async function requireCollector(request: NextRequest) {
   const header = request.headers.get("authorization") || "";
   const expected = await collectorToken();
@@ -57,6 +80,35 @@ async function handle(request: NextRequest, path: string[]) {
   const url = new URL(request.url);
 
   if (joined === "health" && method === "GET") return json({ status: "ok", service: "ai-it-man" });
+  if (joined === "session" && method === "GET") {
+    const expected = await dashboardToken();
+    return json({ authenticated: Boolean(expected) && requestDashboardToken(request) === expected });
+  }
+  if (joined === "login" && method === "POST") {
+    const body = await readBody(request);
+    const expected = await dashboardToken();
+    if (!expected || String(body.token || "").trim() !== expected) {
+      return error("توکن داشبورد نادرست است.", 401);
+    }
+    const response = json({ ok: true });
+    response.cookies.set("itman_dash", expected, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: url.protocol === "https:",
+      maxAge: 12 * 60 * 60,
+      path: "/",
+    });
+    return response;
+  }
+  if (joined === "logout" && method === "POST") {
+    const response = json({ ok: true });
+    response.cookies.set("itman_dash", "", { httpOnly: true, path: "/", maxAge: 0 });
+    return response;
+  }
+  if (!joined.startsWith("collector/")) {
+    const denied = await requireDashboard(request);
+    if (denied) return denied;
+  }
   if (joined === "mode" && method === "GET") return json(await getMode());
   if (joined === "overview" && method === "GET") return json(await getOverview());
   if (joined === "devices" && method === "GET") {

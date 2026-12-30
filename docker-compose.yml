@@ -10,7 +10,13 @@ services:
       - .env
     volumes:
       - server-data:/data
+      - ./certs:/certs:ro
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,ssl,urllib.request; tls=bool(os.getenv('SSL_CERTFILE')); urllib.request.urlopen(('https' if tls else 'http')+'://127.0.0.1:8000/api/health', context=(ssl._create_unverified_context() if tls else None))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   collector:
     profiles: ["collector"]

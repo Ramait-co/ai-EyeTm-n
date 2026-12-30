@@ -1,6 +1,6 @@
 # AI IT-Man — آی‌تی‌من هوشمند
 
-سامانه عملیات شبکه و زیرساخت برای کارخانه و سازمان، مخصوص استقرار روی شبکه داخلی. داشبورد فارسی و راست‌به‌چپ است، ظاهر آن بر پایه کیت Tabler است و فایل‌های CSS/JS به‌صورت محلی داخل `public/vendor/tabler` قرار دارند تا روی شبکه داخلی بدون اینترنت هم یکسان نمایش داده شود. داشبورد به **سرور زبیکس موجود** وصل می‌شود؛ زبیکس داخل این پروژه نصب نمی‌شود.
+سامانه عملیات شبکه و زیرساخت برای کارخانه و سازمان، مخصوص استقرار روی شبکه داخلی. راهنمای کامل نصب، راه‌اندازی و کار روزانه در [`docs/FACTORY-GUIDE-FA.md`](docs/FACTORY-GUIDE-FA.md) است. نسخه PDF آموزش قدم‌به‌قدم اوبونتو در [`docs/FACTORY-INSTALL-FA.pdf`](docs/FACTORY-INSTALL-FA.pdf) قرار دارد. داشبورد فارسی و راست‌به‌چپ است، ظاهر آن بر پایه کیت Tabler است و فایل‌های CSS/JS به‌صورت محلی داخل `public/vendor/tabler` قرار دارند تا روی شبکه داخلی بدون اینترنت هم یکسان نمایش داده شود. داشبورد به **سرور زبیکس موجود** وصل می‌شود؛ زبیکس داخل این پروژه نصب نمی‌شود.
 
 ## اجزا
 
@@ -22,12 +22,16 @@
 
 ```bash
 cp .env.example .env
-# ZABBIX_URL و ZABBIX_API_TOKEN و COLLECTOR_TOKEN را ویرایش کنید
+# ZABBIX_URL و ZABBIX_API_TOKEN و COLLECTOR_TOKEN و DASHBOARD_TOKEN را ویرایش کنید
 
 docker compose --profile server up -d --build
 ```
 
 داشبورد: [http://SERVER_IP:8000](http://SERVER_IP:8000)
+
+ورود به داشبورد با `DASHBOARD_TOKEN` انجام می‌شود. APIهای مدیریتی بدون این توکن پاسخ ۴۰۱ می‌دهند. توکن کلکتور فقط بعد از ورود در دسترس است.
+
+سرور را فقط روی شبکه مدیریت کارخانه در دسترس بگذارید. در صورت امکان TLS را با `SSL_CERTFILE` و `SSL_KEYFILE` فعال کنید یا پشت reverse proxy با HTTPS قرار دهید.
 
 اجرای محلی بدون داکر:
 
@@ -35,7 +39,7 @@ docker compose --profile server up -d --build
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r server/requirements.txt pytest
-uvicorn app.main:app --app-dir server --host 0.0.0.0 --port 8000
+cd server && python -m app.run
 ```
 
 ## اجرای کلکتور روی ماشین لینوکس کارخانه
@@ -64,6 +68,14 @@ docker compose --profile collector up -d --build
 3. یک تجهیز را با «افزودن به زبیکس» بفرستید یا «همگام‌سازی همه» را اجرا کنید.
 
 میزبان تکراری بر اساس نام میزبان یا IP ساخته نمی‌شود. سوئیچ، روتر، اکسس‌پوینت، چاپگر و PLC با اینترفیس SNMP اضافه می‌شوند؛ سرور با ایجنت زبیکس.
+
+## بسته استقرار کارخانه
+
+```bash
+bash scripts/package-factory.sh
+```
+
+خروجی `dist/ai-itman-factory-YYYYMMDD.tar.gz` است. بسته آماده نصب کارخانه در همین مسیر داخل مخزن هم قرار می‌گیرد. روی سرور مرکزی `bash scripts/install-server.sh` و روی ماشین سایت `bash scripts/install-collector.sh` را اجرا کنید.
 
 ## آزمون
 

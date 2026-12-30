@@ -133,6 +133,17 @@ bdi.mono,
   z-index: 1080;
 }
 
+.login-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.login-card {
+  width: min(100%, 26rem);
+}
+
 #theme-toggle .icon {
   width: 1.25rem;
   height: 1.25rem;
