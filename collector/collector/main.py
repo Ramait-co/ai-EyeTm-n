@@ -26,6 +26,9 @@ SITE_NAME = os.getenv("SITE_NAME", "سایت کارخانه")
 TARGET_SUBNETS = [item.strip() for item in os.getenv("TARGET_SUBNETS", "10.20.10.0/24").split(",") if item.strip()]
 SNMP_COMMUNITY = os.getenv("SNMP_COMMUNITY", "public")
 SNMP_VERSION = os.getenv("SNMP_VERSION", "2c")
+SNMP_V3_USER = os.getenv("SNMP_V3_USER", "")
+SNMP_V3_AUTH = os.getenv("SNMP_V3_AUTH", "")
+SNMP_V3_PRIV = os.getenv("SNMP_V3_PRIV", "")
 SCAN_INTERVAL = int(os.getenv("SCAN_INTERVAL", "120"))
 VERSION = "1.0.0"
 
@@ -58,15 +61,25 @@ def run_scan(config: dict[str, Any] | None = None) -> dict[str, Any]:
     subnets = config.get("subnets") or TARGET_SUBNETS
     community = config.get("snmp_community") or SNMP_COMMUNITY
     version = config.get("snmp_version") or SNMP_VERSION
+    v3_user = config.get("snmp_v3_user") or SNMP_V3_USER or None
+    v3_auth = config.get("snmp_v3_auth") or SNMP_V3_AUTH or None
+    v3_priv = config.get("snmp_v3_priv") or SNMP_V3_PRIV or None
+    snmp_kwargs = {
+        "community": community,
+        "version": version,
+        "v3_user": v3_user,
+        "v3_auth": v3_auth,
+        "v3_priv": v3_priv,
+    }
 
     def snmp_lookup(ip: str) -> dict[str, Any]:
-        return fingerprint(ip, community=community, version=version)
+        return fingerprint(ip, **snmp_kwargs)
 
     devices, observations = discover(subnets, snmp_lookup=snmp_lookup)
 
     switch_like = [d for d in devices if d.get("device_type") in {"Switch", "Router"}]
     for switch in switch_like:
-        observations.extend(walk_arp_table(switch["ip"], community=community, version=version))
+        observations.extend(walk_arp_table(switch["ip"], **snmp_kwargs))
 
     conflicts = detect_ip_conflicts(observations)
     return {

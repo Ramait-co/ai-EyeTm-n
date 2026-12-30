@@ -234,6 +234,7 @@ def sync_device(session: Session, device: Device, client: ZabbixClient | None, s
     groupid = client.ensure_hostgroup(settings["default_hostgroup"])
     template_name = (settings.get("templates") or {}).get(device.device_type) or DEFAULT_TEMPLATES.get(device.device_type)
     templateid = client.template_id_by_name(template_name) if template_name else None
+    collector = session.get(Collector, device.collector_id) if device.collector_id else None
     hostid = client.create_host(
         hostname=hostname,
         visible_name=device.hostname or hostname,
@@ -241,6 +242,11 @@ def sync_device(session: Session, device: Device, client: ZabbixClient | None, s
         groupid=groupid,
         templateid=templateid,
         device_type=device.device_type,
+        snmp_community=(collector.snmp_community if collector and collector.snmp_community else "public"),
+        snmp_version=(collector.snmp_version if collector and collector.snmp_version else "2c"),
+        snmp_v3_user=(collector.snmp_v3_user if collector else None),
+        snmp_v3_auth=(collector.snmp_v3_auth if collector else None),
+        snmp_v3_priv=(collector.snmp_v3_priv if collector else None),
     )
     device.zabbix_status = "synced"
     device.zabbix_hostid = hostid

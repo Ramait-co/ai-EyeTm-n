@@ -11,6 +11,8 @@ from .db import Alert, ArpObservation, Collector, Device, IpConflict, utcnow
 from .oui import lookup_vendor, normalize_mac
 from .seed import clear_demo
 
+PLACEHOLDER_MAC = "00:00:00:00:00:00"
+
 
 def _parse_dt(value: Any) -> datetime:
     if isinstance(value, datetime):
@@ -51,11 +53,18 @@ def ingest_report(session: Session, report: dict[str, Any]) -> dict[str, Any]:
     collector.scan_requested = False
 
     upserted = 0
+    seen_keys: set[tuple[str, str]] = set()
     for item in report.get("devices") or []:
         ip = str(item.get("ip") or "").strip()
         mac = normalize_mac(item.get("mac"))
         if not ip or not mac:
             continue
+        if mac != PLACEHOLDER_MAC:
+            session.query(Device).filter(
+                Device.ip == ip,
+                Device.mac == PLACEHOLDER_MAC,
+                Device.is_demo.is_(False),
+            ).delete()
         device = (
             session.query(Device)
             .filter(Device.ip == ip, Device.mac == mac, Device.is_demo.is_(False))
@@ -64,6 +73,7 @@ def ingest_report(session: Session, report: dict[str, Any]) -> dict[str, Any]:
         if device is None:
             device = Device(ip=ip, mac=mac, first_seen=now, is_demo=False)
             session.add(device)
+        seen_keys.add((ip, mac))
         device.vendor = item.get("vendor") or lookup_vendor(mac, device.vendor)
         device.hostname = item.get("hostname") or device.hostname
         device.device_type = item.get("device_type") or device.device_type or "Unknown"
@@ -82,16 +92,34 @@ def ingest_report(session: Session, report: dict[str, Any]) -> dict[str, Any]:
             device.zabbix_status = "pending"
         upserted += 1
 
+    stale = (
+        session.query(Device)
+        .filter(Device.collector_id == collector_id, Device.is_demo.is_(False))
+        .all()
+    )
+    for device in stale:
+        if (device.ip, device.mac) not in seen_keys:
+            device.health_status = "offline"
+            device.packet_loss = 100
+
     session.query(ArpObservation).filter(
         ArpObservation.collector_id == collector_id, ArpObservation.is_demo.is_(False)
     ).delete()
-    observations = list(report.get("arp_observations") or [])
-    devices = report.get("devices") or []
+    observations = [
+        item
+        for item in (report.get("arp_observations") or [])
+        if normalize_mac(item.get("mac")) not in {"", PLACEHOLDER_MAC}
+    ]
+    devices = [
+        item
+        for item in (report.get("devices") or [])
+        if normalize_mac(item.get("mac")) not in {"", PLACEHOLDER_MAC}
+    ]
     observations.extend(observations_from_devices(devices))
     for item in report.get("arp_observations") or []:
         ip = str(item.get("ip") or "").strip()
         mac = normalize_mac(item.get("mac"))
-        if not ip or not mac:
+        if not ip or not mac or mac == PLACEHOLDER_MAC:
             continue
         session.add(
             ArpObservation(
@@ -118,16 +146,43 @@ def ingest_report(session: Session, report: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _claim_macs(claims: list[dict[str, Any]] | str | None) -> tuple[str, ...]:
+    if isinstance(claims, str):
+        try:
+            claims = json.loads(claims or "[]")
+        except json.JSONDecodeError:
+            claims = []
+    macs = []
+    for claim in claims or []:
+        mac = normalize_mac(claim.get("mac") if isinstance(claim, dict) else None)
+        if mac:
+            macs.append(mac)
+    return tuple(sorted(set(macs)))
+
+
 def _sync_conflicts(session: Session, detected: list[dict[str, Any]], is_demo: bool) -> None:
     now = utcnow()
     active_ips = {item["ip"] for item in detected}
     existing = session.query(IpConflict).filter(IpConflict.is_demo.is_(is_demo)).all()
     by_ip = {row.ip: row for row in existing if row.status == "active"}
+    resolved_by_ip: dict[str, IpConflict] = {}
+    for row in existing:
+        if row.status != "resolved":
+            continue
+        current = resolved_by_ip.get(row.ip)
+        if current is None or (row.resolved_at or row.last_seen) >= (current.resolved_at or current.last_seen):
+            resolved_by_ip[row.ip] = row
 
     for item in detected:
         row = by_ip.get(item["ip"])
         claims_json = json.dumps(item["claims"], ensure_ascii=False)
+        incoming_macs = _claim_macs(item["claims"])
         if row is None:
+            resolved = resolved_by_ip.get(item["ip"])
+            if resolved is not None and _claim_macs(resolved.claims_json) == incoming_macs:
+                resolved.last_seen = now
+                resolved.claims_json = claims_json
+                continue
             session.add(
                 IpConflict(
                     ip=item["ip"],

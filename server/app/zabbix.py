@@ -158,9 +158,31 @@ class ZabbixClient:
         templateid: str | None,
         device_type: str,
         snmp_community: str = "public",
+        snmp_version: str = "2c",
+        snmp_v3_user: str | None = None,
+        snmp_v3_auth: str | None = None,
+        snmp_v3_priv: str | None = None,
     ) -> str:
         use_snmp = device_type in {"Switch", "Router", "AP", "Printer", "PLC"}
         if use_snmp:
+            details: dict[str, Any]
+            if str(snmp_version) in {"3", "v3"} and snmp_v3_user:
+                details = {
+                    "version": 3,
+                    "bulk": 1,
+                    "securityname": snmp_v3_user,
+                    "securitylevel": 2 if snmp_v3_priv else (1 if snmp_v3_auth else 0),
+                    "authprotocol": 1,
+                    "authpassphrase": snmp_v3_auth or "",
+                    "privprotocol": 1,
+                    "privpassphrase": snmp_v3_priv or "",
+                }
+            else:
+                details = {
+                    "version": 1 if str(snmp_version) in {"1", "v1"} else 2,
+                    "community": snmp_community or "public",
+                    "bulk": 1,
+                }
             interface = {
                 "type": 2,
                 "main": 1,
@@ -168,7 +190,7 @@ class ZabbixClient:
                 "ip": ip,
                 "dns": "",
                 "port": "161",
-                "details": {"version": 2, "community": snmp_community, "bulk": 1},
+                "details": details,
             }
         else:
             interface = {
